@@ -4,6 +4,11 @@ I got tired of guessing on player props, so I built a thing that does the math f
 
 Spoiler: the jury's still out. More on that in [Results](#-results).
 
+<p align="center">
+  <img src="docs/dashboard.png" alt="The dashboard showing the best pick from the latest scan" width="48%">
+  <img src="docs/track-record.png" alt="The track record tab with profit, win rate and closing-line stats" width="48%">
+</p>
+
 > ⚠️ This is a research / for-fun project. Not betting advice, not financial advice. 21+. It never places a bet for me, it just flags them.
 
 ## 🏀 What it does
@@ -108,7 +113,6 @@ Python (standard library + NumPy), The Odds API, ESPN's public scoreboard data, 
 ## 🗺️ Still to do
 
 - [ ] Break up `edge_engine.py`
-- [ ] Add a screenshot of the dashboard up top
 - [ ] Re-run the review once there's enough closing-line data
 - [ ] Make the dashboard runnable without my database setup
 
