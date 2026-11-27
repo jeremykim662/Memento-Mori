@@ -20,19 +20,50 @@ Spoiler: the jury's still out. More on that in [Results](#-results).
 - Checks the **closing line** on each pick, which turned out to be the most important part (see below)
 - Puts it all on a dashboard with open picks, track record and calibration
 
-## 🔧 How it works
+## 🧩 The 30-second version
+
+Sportsbooks set a price on every bet. Sometimes one book's price is a little off compared with what the sharpest books in the world think. This project hunts for those gaps, only flags a bet when the gap is big enough to matter, and then checks afterwards whether it was right.
+
+Think of it like comparison shopping. If every store sells something for $100 and one store has it for $90, that's probably a deal. Memento Mori does that with betting odds, a few thousand times a day.
+
+## 🔧 How it works, step by step
+
+1. **Collect the prices.** It pulls odds for every game and player line from a bunch of sportsbooks.
+2. **Work out the "true" chance.** Books build a fee into their odds. It strips that fee out of the sharpest books' prices to get the market's real opinion, like "this player goes under 8.5 rebounds 58% of the time."
+3. **Simulate the games.** It also plays each game out thousands of times on the computer (that's the Monte Carlo part) as a second opinion on that number.
+4. **Compare.** If DraftKings or a pick'em app is paying as though the chance is 52% when the market says 58%, that gap is the edge.
+5. **Only flag the good ones.** A bet has to clear a minimum expected value before it shows up on the dashboard. Most things it looks at get thrown out.
+6. **Grade everything.** After the games, it checks real box scores and marks every pick won or lost. No cherry-picking.
+7. **Check the closing line.** Right before each game starts, it looks at where the price ended up. If the price moved toward my pick, the market agreed with me. That's the best early sign of whether the picks are actually good.
+
+In code, that's:
 
 ```
 odds_feed.py  ->  edge_engine.py  ->  picks  ->  grader.py       (did it win?)
- (odds + ESPN)     (the actual brain)            close_check.py   (did I beat the close?)
+ (steps 1)         (steps 2-5)                   close_check.py   (step 7)
 ```
 
-1. `odds_feed.py` grabs odds and player lines and dumps them into one JSON file
-2. `edge_engine.py` removes the bookmaker margin, simulates the games, prices everything and picks the tickets worth taking
-3. `grader.py` settles each leg after the game from box scores
-4. `close_check.py` + `clv.py` re-price my picks right before tipoff to see if the line moved my way
+## 🤔 Why it should work (and how I'd know if it doesn't)
 
-There's a longer, non-mathy explanation in [`docs/how-it-works.html`](docs/how-it-works.html) if you want it.
+- **The sharp market is hard to beat, so I don't try to.** Instead of pretending my model is smarter than professional bettors, I use their prices as the answer key and look for apps that are slow to match it.
+- **Small edges add up, but only over lots of bets.** Any single pick is close to a coin flip. The idea is to be right slightly more often than the price implies, hundreds of times.
+- **It measures itself honestly.** Winning money for a month can just be luck. Beating the closing line consistently is much harder to fake, so that's the number I judge it by.
+
+Whether it truly works is still an open question, and the [Results](#-results) section says so. I'd rather show a project that knows what it hasn't proven yet.
+
+### Quick glossary
+
+| Term | Plain English |
+|---|---|
+| Expected value (EV) | What a bet is worth on average if you could place it thousands of times |
+| Edge | How much better the payout is than the real chance deserves |
+| Sharp market | The sportsbooks that take the biggest, smartest bets, so their prices are the most accurate |
+| Monte Carlo | Simulating a game thousands of times to see how often something happens |
+| Closing line | The final price right before a game starts; the market's best guess |
+| Closing-line value (CLV) | Whether you got a better price than the closing line |
+| Parlay / pick'em | Several picks combined into one ticket; all (or most) have to hit |
+
+There's a longer walkthrough in [`docs/how-it-works.html`](docs/how-it-works.html) if you want more detail.
 
 ## 🚀 Try it
 
