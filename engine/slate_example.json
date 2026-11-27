@@ -1,0 +1,332 @@
+{
+  "config": {
+    "ud_payouts": "champions_ca",
+    "pp_payouts": [
+      "power",
+      "flex"
+    ]
+  },
+  "promos": [
+    {
+      "id": "dk-boost-1",
+      "platform": "DraftKings",
+      "type": "profit_boost",
+      "value": 25,
+      "max_stake": 10,
+      "applies": [
+        "single",
+        "parlay"
+      ],
+      "min_legs": 1,
+      "expires_hours": 30
+    },
+    {
+      "id": "dk-bonus-1",
+      "platform": "DraftKings",
+      "type": "bonus_bet",
+      "value": 10
+    },
+    {
+      "id": "pp-flexfri",
+      "platform": "PrizePicks",
+      "type": "loss_refund",
+      "value": 10,
+      "max_stake": 10,
+      "entry_type": "flex",
+      "min_picks": 3
+    },
+    {
+      "id": "ud-boost-1",
+      "platform": "Underdog",
+      "type": "entry_boost",
+      "value": 20,
+      "max_stake": 10,
+      "min_picks": 3
+    }
+  ],
+  "slates": [
+    {
+      "sport": "nfl",
+      "games": [
+        {
+          "id": "AAA@BBB",
+          "away": "AAA",
+          "home": "BBB",
+          "start": "2026-10-25T17:00:00Z",
+          "ml": {
+            "away": 130,
+            "home": -155
+          },
+          "spread": {
+            "home_line": -3.0,
+            "home": -110,
+            "away": -110
+          },
+          "total": {
+            "line": 44.5,
+            "over": -110,
+            "under": -110
+          },
+          "report_age_hours": 4,
+          "ratings": {
+            "AAA": {
+              "off": 1.5,
+              "def": 0.5
+            },
+            "BBB": {
+              "off": 2.0,
+              "def": -2.5
+            }
+          },
+          "defense": {
+            "BBB": {
+              "QB_PASS_YDS": 0.92,
+              "WR_REC_YDS": 0.9,
+              "RB_RUSH_YDS": 1.04
+            },
+            "AAA": {
+              "QB_PASS_YDS": 1.06,
+              "WR_REC_YDS": 1.08,
+              "RB_RUSH_YDS": 0.97
+            }
+          },
+          "injuries": [
+            {
+              "player": "AAA WR1",
+              "team": "AAA",
+              "status": "questionable",
+              "impact": 1.0,
+              "total_impact": 0.8,
+              "priced_in": 0.5,
+              "boosts": {
+                "AAA WR2|REC_YDS": 12,
+                "AAA TE1|REC_YDS": 6
+              }
+            },
+            {
+              "player": "BBB LT",
+              "team": "BBB",
+              "status": "out",
+              "impact": 0.8,
+              "priced_in": 0.8
+            }
+          ],
+          "factors": [
+            {
+              "team": null,
+              "category": "weather",
+              "name": "Wind 16 mph",
+              "effect": 0.0,
+              "total_effect": -2.5,
+              "confidence": 0.8,
+              "priced_in": 0.5
+            },
+            {
+              "team": "AAA",
+              "category": "travel",
+              "name": "West-coast team, 1 p.m. ET",
+              "effect": -1.0,
+              "confidence": 0.6,
+              "priced_in": 0.5
+            }
+          ],
+          "player_factors": [
+            {
+              "player": "AAA QB1",
+              "stat": "PASS_YDS",
+              "mult": 0.93,
+              "confidence": 0.8,
+              "note": "wind"
+            },
+            {
+              "player": "BBB QB1",
+              "stat": "PASS_YDS",
+              "mult": 0.93,
+              "confidence": 0.8,
+              "note": "wind; LT out raises pressure"
+            }
+          ],
+          "props": [
+            {
+              "player": "AAA QB1",
+              "team": "AAA",
+              "stat": "PASS_YDS",
+              "line": 244.5,
+              "over": -115,
+              "under": -105,
+              "baseline": 251,
+              "def_key": "QB_PASS_YDS",
+              "ud_line": 239.5,
+              "pp_line": 241.5
+            },
+            {
+              "player": "BBB RB1",
+              "team": "BBB",
+              "stat": "RUSH_YDS",
+              "line": 68.5,
+              "over": -110,
+              "under": -110,
+              "baseline": 74,
+              "def_key": "RB_RUSH_YDS",
+              "ud_line": 66.5,
+              "pp_line": 59.5,
+              "pp_promo": true
+            },
+            {
+              "player": "AAA WR2",
+              "team": "AAA",
+              "stat": "REC_YDS",
+              "line": 41.5,
+              "over": -110,
+              "under": -110,
+              "baseline": 39,
+              "def_key": "WR_REC_YDS",
+              "ud_line": 42.5,
+              "pp_line": 42.5
+            },
+            {
+              "player": "BBB RB1",
+              "team": "BBB",
+              "stat": "ANY_TD",
+              "line": 0.5,
+              "over": 110,
+              "baseline": 0.55
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sport": "soccer",
+      "games": [
+        {
+          "id": "CCC-DDD",
+          "home": "CCC",
+          "away": "DDD",
+          "start": "2026-10-24T14:00:00Z",
+          "ml": {
+            "home": 120,
+            "draw": 250,
+            "away": 230
+          },
+          "total": {
+            "line": 2.5,
+            "over": -105,
+            "under": -115
+          },
+          "btts": {
+            "yes": -120,
+            "no": 100
+          },
+          "ratings": {
+            "CCC": {
+              "att": 1.15,
+              "def": 0.95
+            },
+            "DDD": {
+              "att": 1.05,
+              "def": 1.0
+            }
+          },
+          "injuries": [
+            {
+              "player": "DDD ST9",
+              "team": "DDD",
+              "status": "doubtful",
+              "impact": 0.2,
+              "side": "attack",
+              "priced_in": 0.5
+            }
+          ],
+          "factors": [
+            {
+              "team": "DDD",
+              "category": "rotation",
+              "name": "Europa League Thursday, rotation",
+              "effect": -0.2,
+              "total_effect": -0.1,
+              "confidence": 0.6,
+              "priced_in": 0.4
+            },
+            {
+              "team": null,
+              "category": "derby",
+              "name": "Local derby",
+              "effect": 0.0,
+              "total_effect": -0.15,
+              "sd": 0.2,
+              "confidence": 1.0,
+              "priced_in": 0.5
+            }
+          ],
+          "defense": {
+            "DDD": {
+              "SOT": 1.1
+            },
+            "CCC": {
+              "SOT": 0.95
+            }
+          },
+          "props": [
+            {
+              "player": "CCC ST9",
+              "team": "CCC",
+              "stat": "GOALS",
+              "line": 0.5,
+              "over": 140,
+              "baseline": 0.48,
+              "def_key": "XG"
+            },
+            {
+              "player": "CCC ST9",
+              "team": "CCC",
+              "stat": "SOT",
+              "line": 1.5,
+              "over": 105,
+              "under": -135,
+              "baseline": 1.6,
+              "def_key": "SOT",
+              "ud_line": 1.5,
+              "pp_line": 1.5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sport": "nba",
+      "games": [
+        {
+          "id": "LIVE-EXAMPLE",
+          "home": "HOM",
+          "away": "AWY",
+          "start": "2026-10-20T23:00:00Z",
+          "pre_ml": {
+            "home": -250,
+            "away": 205
+          },
+          "pre_total": 226.5,
+          "ml": {
+            "home": -130,
+            "away": 110
+          },
+          "consensus": {
+            "ml": {
+              "home": -150,
+              "away": 128
+            }
+          },
+          "live": {
+            "remaining_frac": 0.5,
+            "score": {
+              "HOM": 58,
+              "AWY": 58
+            },
+            "possession": "AWY",
+            "odds_age_s": 30
+          }
+        }
+      ]
+    }
+  ]
+}

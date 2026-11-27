@@ -1,0 +1,2797 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Memento Mori</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&display=swap">
+<style>
+/* Memento Mori — a white sheet. Black Helvetica set small and tracked, hairlines instead of
+   boxes, and one loud element: the payout figure, set in a light serif like the numeral on
+   a specimen label. Each model keeps its identity through a thin rule and a small label
+   rather than a colored page. */
+:root {
+  --paper: #fbfbf9;
+  --paper-2: #f3f3ef;        /* a slightly deeper sheet for inputs and filled rows */
+  --ink: #000000;
+  --ink-2: #4a4a47;
+  --ink-3: #7a7a76;
+  --hair: #e4e3de;
+  --hair-2: #cfcec8;
+  --good: #1f6b45;
+  --bad: #8a2e2e;
+  --warn: #8a6a1f;
+  /* model accents: one thin rule and a label, never a page */
+  --single: #000000; --parlay: #000000; --underdog: #000000;
+  --record: #000000;
+  --royal: #1d3fb8;
+  --ember: #a8372c;
+  --safe: #3b5f70;
+  --board: #000000;
+  --mode-bg: var(--single);
+  /* names kept for the parts of the page that still read them */
+  --cream: var(--ink); --ink-soft: var(--ink-3);
+  --glass: transparent; --glass-strong: var(--paper-2); --rule: var(--hair); --btn-shadow: transparent;
+  --take: #000000; --take-shadow: transparent; --pass: #000000; --pass-shadow: transparent;
+  --on-color: #ffffff;
+  --font-body: "Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif;
+  --font-display: "Cormorant Garamond", "Cormorant", Georgia, "Times New Roman", serif;
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --accent: var(--mode-bg);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0f0f0e; --paper-2: #181817; --ink: #f4f4f1; --ink-2: #c9c9c4; --ink-3: #8f8f8a;
+    --hair: #262625; --hair-2: #3a3a38; --good: #6fbf90; --bad: #d4807a; --warn: #c9a560;
+    --single: #f4f4f1; --parlay: #f4f4f1; --underdog: #f4f4f1; --record: #f4f4f1; --board: #f4f4f1;
+    --royal: #8fa6ff; --ember: #e2857a; --safe: #8fb3c6;
+    --take: #f4f4f1; --pass: #f4f4f1; --on-color: #0f0f0e;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0f0f0e; --paper-2: #181817; --ink: #f4f4f1; --ink-2: #c9c9c4; --ink-3: #8f8f8a;
+  --hair: #262625; --hair-2: #3a3a38; --good: #6fbf90; --bad: #d4807a; --warn: #c9a560;
+  --single: #f4f4f1; --parlay: #f4f4f1; --underdog: #f4f4f1; --record: #f4f4f1; --board: #f4f4f1;
+  --royal: #8fa6ff; --ember: #e2857a; --safe: #8fb3c6;
+  --take: #f4f4f1; --pass: #f4f4f1; --on-color: #0f0f0e;
+  color-scheme: dark;
+}
+body[data-mode="parlay"] { --mode-bg: var(--parlay); }
+body[data-mode="underdog"] { --mode-bg: var(--underdog); }
+body[data-view="record"] { --mode-bg: var(--record); }
+body[data-view="record"][data-rlive] { --mode-bg: var(--ember); }
+body[data-view="royal"] { --mode-bg: var(--royal); }
+body[data-view="live"] { --mode-bg: var(--ember); }
+body[data-view="safe"] { --mode-bg: var(--safe); }
+body[data-view="board"] { --mode-bg: var(--board); }
+
+* { box-sizing: border-box; }
+html, body { min-height: 100%; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font-family: var(--font-body); font-size: 14px; line-height: 1.5; letter-spacing: 0.005em;
+  -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; cursor: pointer; letter-spacing: inherit; }
+button:disabled { opacity: 0.4; cursor: default; }
+button:focus-visible, input:focus-visible { outline: 1px solid var(--ink); outline-offset: 3px; }
+[hidden] { display: none !important; }
+::selection { background: var(--ink); color: var(--paper); }
+
+/* ---- the sheet ---- */
+.col {
+  max-width: 560px; margin: 0 auto;
+  padding-left: max(20px, env(safe-area-inset-left, 0px));
+  padding-right: max(20px, env(safe-area-inset-right, 0px));
+  padding-block: 0 72px;
+  display: grid; gap: 40px;
+}
+.top {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 14px 18px; flex-wrap: wrap;
+  padding-block: 26px 14px; position: relative;
+}
+.top::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--ink);
+  transform-origin: left; animation: rule-in 0.9s var(--ease) both;
+}
+.logo { display: flex; align-items: baseline; gap: 10px; font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase; font-weight: 500; }
+.logo svg { width: 13px; height: 17px; align-self: center; }
+.nav { display: flex; gap: 2px 18px; flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 560px) { .top { flex-direction: column; align-items: stretch; gap: 10px; } .nav { justify-content: flex-start; } }
+.view-tab {
+  border: 0; background: none; padding: 6px 0; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase;
+  color: var(--ink-3); position: relative; transition: color 0.25s var(--ease);
+}
+.view-tab::after { content: ""; position: absolute; left: 0; right: 0; bottom: 2px; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform 0.3s var(--ease); }
+.view-tab:hover { color: var(--ink); }
+.view-tab[aria-selected="true"] { color: var(--mode-bg); }
+.view-tab[aria-selected="true"]::after { transform: scaleX(1); }
+
+.view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; min-width: 0; animation: view-in 0.5s var(--ease) both; }
+.view > * { min-width: 0; }
+.col > .view > *:nth-child(1) { animation: settle 0.6s var(--ease) both 0.05s; }
+.col > .view > *:nth-child(2) { animation: settle 0.6s var(--ease) both 0.12s; }
+.col > .view > *:nth-child(3) { animation: settle 0.6s var(--ease) both 0.19s; }
+.col > .view > *:nth-child(n+4) { animation: settle 0.6s var(--ease) both 0.26s; }
+
+@keyframes rule-in { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes view-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes settle { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(168, 55, 44, 0.35); } 70% { box-shadow: 0 0 0 7px rgba(168, 55, 44, 0); } }
+@keyframes breathe { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+
+/* ---- small type: labels, notes ---- */
+.kicker { text-align: center; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink-3); }
+.note { font-size: 12px; color: var(--ink-3); text-align: center; margin: 10px 0 0; line-height: 1.55; }
+.hint { text-align: center; font-size: 12px; color: var(--ink-3); }
+.stake-note { text-align: center; font-size: 11px; color: var(--ink-3); margin-top: -8px; letter-spacing: 0.04em; }
+.toast { text-align: center; font-size: 12px; letter-spacing: 0.04em; min-height: 1.4em; color: var(--ink-2); }
+.empty { text-align: center; color: var(--ink-3); padding: 22px 8px; font-size: 13px; }
+
+/* the model notes: a rule in the model's color, then quiet text */
+.royal-note { display: grid; gap: 8px; padding: 14px 0 0; border-top: 1px solid var(--mode-bg); }
+.royal-note b { font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; font-weight: 500; color: var(--mode-bg); }
+.royal-note span { font-size: 13px; color: var(--ink-2); line-height: 1.6; max-width: 62ch; }
+.royal-note span b { font-size: inherit; letter-spacing: 0; text-transform: none; color: var(--ink); font-weight: 600; }
+
+/* ---- cards become framed sheets; sections become ruled blocks ---- */
+.card { background: var(--paper); border: 1px solid var(--ink); padding: 26px 22px 28px; display: grid; gap: 18px; min-width: 0; position: relative; }
+.card.combo { border-color: var(--hair-2); }
+.tabs { display: flex; justify-content: center; gap: 0 18px; flex-wrap: wrap; }
+.tab { background: none; border: 0; padding: 4px 0; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-3); position: relative; transition: color 0.25s var(--ease); }
+.tab::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--ink); transform: scaleX(0); transition: transform 0.3s var(--ease); }
+.tab:hover { color: var(--ink); }
+.tab[aria-selected="true"] { color: var(--ink); }
+.tab[aria-selected="true"]::after { transform: scaleX(1); }
+
+/* ---- the figure ---- */
+.big {
+  text-align: center; font-family: var(--font-display); font-weight: 400; font-size: clamp(74px, 22vw, 124px);
+  line-height: 0.95; letter-spacing: -0.015em; font-variant-numeric: tabular-nums lining-nums; color: var(--ink);
+  padding: 6px 0 2px;
+}
+.sub { text-align: center; font-size: 14px; color: var(--ink); overflow-wrap: anywhere; text-wrap: balance; line-height: 1.5; max-width: 40ch; justify-self: center; }
+.facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; }
+.fact { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); font-variant-numeric: tabular-nums; padding: 2px 0; }
+.fact.promo { color: var(--ink); border-bottom: 1px solid var(--ink); }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair); }
+.tiles div { padding: 12px 6px; display: grid; gap: 3px; text-align: center; min-width: 0; border-left: 1px solid var(--hair); }
+.tiles div:first-child { border-left: 0; }
+.tiles b { font-family: var(--font-display); font-size: 26px; font-weight: 500; font-variant-numeric: tabular-nums lining-nums; line-height: 1.05; }
+.tiles span { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3); }
+.tiles small { font-size: 11px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.reasons { text-align: center; font-size: 13px; color: var(--ink-2); max-width: 46ch; justify-self: center; line-height: 1.6; }
+
+/* ---- stake ---- */
+.stake-row { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.stake-box { display: flex; align-items: baseline; gap: 2px; font-family: var(--font-display); font-size: 30px; font-weight: 400; border-bottom: 1px solid var(--ink); padding: 0 6px 2px; }
+.stake-box input { width: 80px; border: 0; background: none; color: var(--ink); text-align: center; font: inherit; font-variant-numeric: tabular-nums lining-nums; padding: 0; }
+.chip {
+  border: 1px solid var(--hair-2); background: none; padding: 7px 12px; border-radius: 0; font-size: 11px;
+  letter-spacing: 0.12em; text-transform: uppercase; font-variant-numeric: tabular-nums; color: var(--ink-2);
+  transition: border-color 0.25s var(--ease), color 0.25s var(--ease), background-color 0.25s var(--ease);
+}
+.chip:hover { border-color: var(--ink); color: var(--ink); }
+.chip:active { transform: translateY(1px); }
+.chip.on { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.model-row { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; }
+.model-sep { width: 1px; align-self: stretch; background: var(--hair-2); margin: 2px 6px; }
+.chip.live-chip.on { background: var(--ember); border-color: var(--ember); color: #fff; }
+
+/* ---- the decision ---- */
+.go {
+  justify-self: center; width: min(260px, 100%); border: 1px solid var(--ink); border-radius: 0; padding: 15px 0;
+  background: var(--ink); color: var(--paper); font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase;
+  transition: background-color 0.25s var(--ease), color 0.25s var(--ease), transform 0.12s var(--ease);
+}
+.go:hover { background: var(--paper); color: var(--ink); }
+.go:active { transform: scale(0.985); }
+.go:disabled { transform: none; }
+.decide { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.go.take, .go.pass { width: 100%; }
+.go.take { background: var(--ink); color: var(--paper); }
+.go.take:hover { background: var(--paper); color: var(--ink); }
+.go.pass { background: var(--paper); color: var(--ink); }
+.go.pass:hover { background: var(--ink); color: var(--paper); }
+.secondary { display: flex; justify-content: center; gap: 22px; flex-wrap: wrap; }
+.ghost { border: 0; background: none; padding: 4px 0; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3); border-bottom: 1px solid transparent; transition: color 0.25s var(--ease), border-color 0.25s var(--ease); }
+.ghost:hover { color: var(--ink); border-bottom-color: var(--ink); }
+
+/* ---- lists of legs ---- */
+.hero-legs { margin: 0; padding: 0; list-style: none; display: grid; gap: 0; text-align: left; font-size: 13px; counter-reset: leg; border-top: 1px solid var(--hair); }
+.hero-legs li { padding: 9px 0 9px 28px; border-bottom: 1px solid var(--hair); position: relative; }
+.hero-legs li::before { counter-increment: leg; content: counter(leg, decimal-leading-zero); position: absolute; left: 0; top: 10px; font-size: 10px; letter-spacing: 0.1em; color: var(--ink-3); }
+.hero-legs li b { font-weight: 500; }
+.hero-legs li .odds { margin-left: 8px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.hero-legs li small { display: block; font-size: 11px; color: var(--ink-3); margin-top: 1px; }
+.idea-legs { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 13px; }
+.idea-legs small { display: block; font-size: 11px; color: var(--ink-3); }
+
+.combo { display: grid; gap: 14px; }
+.combo-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.combo-head h2 { margin: 0; font-family: var(--font-display); font-weight: 500; font-size: 24px; letter-spacing: -0.01em; }
+.combo-head .note { margin: 0; text-align: left; }
+.combo-legs { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--hair); }
+.combo-legs li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--hair); font-size: 13px; }
+.combo-legs li small { display: block; font-size: 11px; color: var(--ink-3); }
+.combo-legs li button { border: 0; background: none; color: var(--ink-3); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; padding: 4px 0; }
+.combo-legs li button:hover { color: var(--ink); }
+.combo-warn { font-size: 12px; color: var(--ink-2); border-left: 1px solid var(--warn); padding: 4px 12px; }
+.combo-actions { display: flex; gap: 22px; justify-content: center; align-items: center; flex-wrap: wrap; }
+
+/* ---- editor ---- */
+.editor { display: grid; gap: 10px; }
+.legs { display: grid; gap: 0; border-top: 1px solid var(--hair); }
+.leg { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--hair); min-width: 0; }
+.leg .nm { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
+.leg .od { font-variant-numeric: tabular-nums; color: var(--ink-2); font-size: 13px; }
+.leg button { border: 0; background: none; color: var(--ink-3); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; padding: 4px 0; }
+.leg button:hover { color: var(--ink); }
+.add-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.text {
+  border: 0; border-bottom: 1px solid var(--hair-2); border-radius: 0; padding: 9px 2px; background: none;
+  color: var(--ink); font: inherit; font-size: 14px; min-width: 0; transition: border-color 0.25s var(--ease);
+}
+.text:focus { border-bottom-color: var(--ink); outline: none; }
+.text::placeholder { color: var(--ink-3); }
+.text.name { flex: 1 1 180px; }
+.text.odds { width: 90px; text-align: center; font-variant-numeric: tabular-nums; }
+
+.tally { text-align: center; display: grid; gap: 4px; }
+.tally .n { font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink-3); }
+.tally .msg { font-family: var(--font-display); font-weight: 400; font-size: 22px; font-variant-numeric: tabular-nums lining-nums; }
+
+/* ---- sections ---- */
+.section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--ink); }
+.section-head h2 { margin: 0; font-family: var(--font-display); font-weight: 500; font-size: 26px; letter-spacing: -0.01em; line-height: 1.1; }
+.section-head .row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.section-head .chip { padding: 5px 10px; font-size: 10px; }
+.section-head .note { margin: 0; text-align: right; }
+.list { display: grid; gap: 0; padding-top: 0; }
+
+/* ---- rows (alerts, bets, promos) ---- */
+.item {
+  background: none; color: var(--ink); padding: 16px 0 16px 14px; border-bottom: 1px solid var(--hair);
+  border-left: 1px solid var(--hair-2); display: grid; gap: 7px; min-width: 0;
+  transition: border-left-color 0.3s var(--ease), padding-left 0.3s var(--ease);
+}
+.item:hover { border-left-color: var(--ink); padding-left: 18px; }
+.item.open { border-left-color: var(--ink-3); }
+.item.won { border-left-color: var(--good); }
+.item.lost { border-left-color: var(--bad); }
+.item.push { border-left-color: var(--warn); }
+.item.passed { border-left-color: var(--hair); opacity: 0.7; }
+.item-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.item-title { font-size: 14px; overflow-wrap: anywhere; min-width: 0; line-height: 1.45; }
+.item-amt { font-family: var(--font-display); font-size: 20px; font-weight: 500; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
+.item-amt.pos { color: var(--good); }
+.item-amt.neg { color: var(--bad); }
+.meta { color: var(--ink-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.legs-toggle { justify-self: start; border: 0; background: none; padding: 2px 0; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-3); border-bottom: 1px solid transparent; }
+.legs-toggle:hover { color: var(--ink); border-bottom-color: var(--ink); }
+.bet-legs { margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; font-size: 13px; counter-reset: bl; }
+.bet-legs li { padding-left: 26px; position: relative; }
+.bet-legs li::before { counter-increment: bl; content: counter(bl, decimal-leading-zero); position: absolute; left: 0; top: 2px; font-size: 10px; letter-spacing: 0.1em; color: var(--ink-3); }
+.bet-legs li b { font-weight: 500; }
+.bet-legs .odds { margin-left: 8px; color: var(--ink-2); }
+.bet-legs small { display: block; font-size: 11px; color: var(--ink-3); }
+.bet-legs .leg-res { margin-left: 8px; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; padding: 0 0 1px; border-bottom: 1px solid currentColor; color: var(--ink-3); }
+.bet-legs .leg-res.won { color: var(--good); }
+.bet-legs .leg-res.lost { color: var(--bad); }
+.bet-legs .leg-res.void, .bet-legs .leg-res.push { color: var(--warn); }
+.bet-legs-meta { font-size: 12px; color: var(--ink-3); }
+.actions { display: flex; flex-wrap: wrap; gap: 6px 18px; padding-top: 2px; }
+.act { border: 0; background: none; color: var(--ink-2); border-radius: 0; padding: 4px 0; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; border-bottom: 1px solid transparent; transition: color 0.25s var(--ease), border-color 0.25s var(--ease); }
+.act:hover { color: var(--ink); border-bottom-color: var(--ink); }
+.act.main { color: var(--ink); border-bottom-color: var(--ink); }
+.act.win { color: var(--good); }
+.act.loss { color: var(--bad); }
+.act.quiet { color: var(--ink-3); }
+.act.take { color: var(--ink); border-bottom-color: var(--ink); }
+.act.pass { color: var(--ink-3); }
+.act.combo-on { color: var(--ink); border-bottom-color: var(--ink); }
+.tag { display: inline-block; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; padding: 0; margin-right: 10px; color: var(--ink-3); vertical-align: 1px; }
+.tag::before { content: "["; } .tag::after { content: "]"; }
+.tag.royal { color: var(--royal); }
+.tag.live { color: var(--ember); }
+.tag.safe { color: var(--safe); }
+.tag.pass { color: var(--ink-3); }
+.tag.take { color: var(--ink); }
+.live-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--ember); margin-right: 8px; vertical-align: 1px; animation: pulse 2.2s ease-out infinite; }
+
+.summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--hair); margin-top: 0; text-align: center; }
+.summary div { display: grid; gap: 3px; min-width: 0; padding: 14px 4px; border-left: 1px solid var(--hair); }
+.summary div:first-child { border-left: 0; }
+.summary b { font-family: var(--font-display); font-size: 22px; font-weight: 500; font-variant-numeric: tabular-nums lining-nums; }
+.summary span { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3); }
+@media (max-width: 420px) { .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } .summary div:nth-child(3) { border-left: 0; } .summary div:nth-child(n+3) { border-top: 1px solid var(--hair); } }
+
+/* ---- track record ---- */
+.spark { width: 100%; height: 96px; display: block; color: var(--ink); }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair); }
+.stats div { padding: 14px 6px; display: grid; gap: 3px; text-align: center; min-width: 0; border-left: 1px solid var(--hair); }
+.stats div:nth-child(3n+1) { border-left: 0; }
+.stats div:nth-child(n+4) { border-top: 1px solid var(--hair); }
+.stats b { font-family: var(--font-display); font-size: 24px; font-weight: 500; font-variant-numeric: tabular-nums lining-nums; }
+.stats span { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-3); }
+.verdict { font-size: 13px; color: var(--ink-2); max-width: 48ch; justify-self: center; text-align: center; margin: 0; line-height: 1.6; }
+@media (max-width: 420px) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stats div:nth-child(3n+1) { border-left: 1px solid var(--hair); }
+  .stats div:nth-child(2n+1) { border-left: 0; }
+  .stats div:nth-child(n+3) { border-top: 1px solid var(--hair); }
+}
+
+.sheet-wrap { overflow-x: auto; margin-top: 0; background: none; }
+.sheet { border-collapse: collapse; width: 100%; color: var(--ink); font-size: 12px; font-variant-numeric: tabular-nums; }
+.sheet th, .sheet td { padding: 9px 10px 9px 0; text-align: left; border-bottom: 1px solid var(--hair); white-space: nowrap; vertical-align: top; }
+.sheet th { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3); font-weight: 400; background: none; }
+.sheet td.bet { white-space: normal; min-width: 180px; }
+.sheet td.num { text-align: right; }
+.sheet tr:last-child td { border-bottom: 0; }
+.res.won, .pl-pos { color: var(--good); }
+.res.lost, .pl-neg { color: var(--bad); }
+.res.pending { color: var(--ink-3); }
+.sheet .empty-row td { text-align: center; color: var(--ink-3); padding: 20px; white-space: normal; }
+
+/* ---- scan bar ---- */
+.scanbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px 22px; flex-wrap: wrap; }
+.scanbar .status { flex: 1 1 240px; min-width: 0; display: grid; gap: 0; }
+.scan-when { font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.scan-cov { font-size: 12px; color: var(--ink-3); margin-top: 4px; font-variant-numeric: tabular-nums; line-height: 1.5; }
+.scan-head { font-family: var(--font-display); font-size: 26px; font-weight: 500; line-height: 1.15; margin-top: 12px; text-wrap: balance; letter-spacing: -0.01em; }
+.scan-close { margin-top: 12px; display: grid; gap: 6px; border-left: 1px solid var(--hair-2); padding: 2px 0 2px 14px; font-size: 13px; }
+.scan-close .lead { color: var(--ink); }
+.scan-close .lead b { font-weight: 500; }
+.scan-close .meta { color: var(--ink-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+@media (max-width: 520px) { .scanbar .status { flex-basis: 100%; } }
+.scan-close ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.scan-close li { overflow-wrap: anywhere; }
+.scan-close .leg-top { font-weight: 400; }
+.scan-close .leg-top span { font-variant-numeric: tabular-nums; color: var(--ink-2); margin-left: 6px; white-space: nowrap; }
+.scan-close .leg-game { font-size: 11px; color: var(--ink-3); }
+.scan-close .tag { margin-left: 6px; margin-right: 0; color: var(--royal); }
+.scan-btn {
+  border: 1px solid var(--ink); background: var(--ink); color: var(--paper); font-size: 11px; letter-spacing: 0.22em;
+  text-transform: uppercase; padding: 12px 22px; border-radius: 0;
+  transition: background-color 0.25s var(--ease), color 0.25s var(--ease), transform 0.12s var(--ease);
+}
+.scan-btn:hover { background: var(--paper); color: var(--ink); }
+.scan-btn:active { transform: scale(0.985); }
+.scan-btn:disabled { background: var(--paper); color: var(--ink-3); border-color: var(--hair-2); }
+body[data-view="live"] #viewSlip > :not(#liveNote) { display: none !important; }
+body[data-view="live"] .scan-btn { background: var(--ember); border-color: var(--ember); color: #fff; }
+body[data-view="live"] .scan-btn:hover { background: var(--paper); color: var(--ember); }
+body[data-view="live"] .scan-btn:disabled { background: var(--paper); color: var(--ink-3); border-color: var(--hair-2); }
+.scan-btns { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+.cancel-btn { border: 0; border-bottom: 1px solid var(--ink-3); background: none; color: var(--ink-3); font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; padding: 6px 0; border-radius: 0; align-self: center; }
+.cancel-btn:hover { color: var(--ink); border-bottom-color: var(--ink); }
+.eta { display: grid; gap: 10px; margin-top: -20px; }
+.eta .bar { height: 1px; background: var(--hair-2); overflow: visible; position: relative; }
+.eta .bar i { display: block; height: 3px; margin-top: -1px; width: 3%; background: var(--ink); transition: width 1s linear; animation: breathe 1.8s ease-in-out infinite; }
+.eta-row { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.eta-row b { font-weight: 400; color: var(--ink); }
+
+/* ---- promos ---- */
+.promo-form { display: grid; gap: 12px; padding-top: 16px; }
+.promo-form .row { display: flex; flex-wrap: wrap; gap: 6px; }
+.promo-form .label { font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink-3); margin-top: 4px; }
+.pick-fields { display: grid; gap: 12px; }
+.pick-fields .text.line { width: 118px; text-align: center; font-variant-numeric: tabular-nums; }
+.pick-est { font-size: 12px; color: var(--ink-2); border-left: 1px solid var(--hair-2); padding: 4px 12px; }
+.pick-est:empty { display: none; }
+.promo-eval { font-size: 12px; color: var(--ink-2); border-left: 1px solid var(--hair-2); padding: 4px 12px; }
+
+/* ---- moneyline board ---- */
+.board-game { background: none; color: var(--ink); padding: 14px 0; display: grid; gap: 6px; border-bottom: 1px solid var(--hair); }
+.board-head { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
+.board-side { display: grid; grid-template-columns: minmax(0, 1fr) 40px 44px 46px 56px; gap: 6px; align-items: center; font-size: 13px; font-variant-numeric: tabular-nums; }
+.board-side > span { text-align: right; }
+.board-side .nm { text-align: left; min-width: 0; line-height: 1.25; }
+.board-side .nm small { color: var(--ink-3); white-space: nowrap; font-size: 11px; }
+.board-side.pick .nm::before { content: "\2605\00a0"; color: var(--ink); font-size: 10px; }
+.board-side .edge { font-weight: 500; }
+.board-side .edge.ok { color: var(--good); }
+.board-side .edge.neg { color: var(--ink-3); }
+.board-side .edge.suspect { text-decoration: line-through; color: var(--ink-3); }
+.board-cols { display: grid; grid-template-columns: minmax(0, 1fr) 40px 44px 46px 56px; gap: 6px; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-3); padding-bottom: 8px; border-bottom: 1px solid var(--ink); }
+.board-cols > span { text-align: right; }
+.board-cols > span:first-child { text-align: left; }
+.board-tag { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--good); }
+.board-tag.off { color: var(--ink-3); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+
+<div class="col">
+  <header class="top">
+    <div class="logo">
+      <svg class="ace" viewBox="0 0 24 32" aria-hidden="true">
+        <rect x="1" y="1" width="22" height="30" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.2"/>
+        <path fill="currentColor" d="M12 7.2c-1.2 2.2-5 5-5 8.2 0 1.9 1.4 3.2 3.1 3.2 1 0 1.6-.4 1.9-.8-.2 1.3-.9 2.7-1.9 3.6h3.8c-1-.9-1.7-2.3-1.9-3.6.3.4.9.8 1.9.8 1.7 0 3.1-1.3 3.1-3.2 0-3.2-3.8-6-5-8.2Z"/>
+        <text x="3.2" y="7.4" font-family="Georgia, serif" font-size="5.2" fill="currentColor">A</text>
+        <text x="20.8" y="29.2" font-family="Georgia, serif" font-size="5.2" fill="currentColor" transform="rotate(180 20.8 27.4)">A</text>
+      </svg>
+      Memento Mori
+    </div>
+    <nav class="nav" role="tablist" aria-label="Views">
+      <button class="view-tab" role="tab" id="view-slip" data-view="slip" aria-selected="true">Slip</button>
+      <button class="view-tab" role="tab" id="view-board" data-view="board" aria-selected="false">Moneylines</button>
+      <button class="view-tab" role="tab" id="view-record" data-view="record" aria-selected="false">Track Record</button>
+    </nav>
+  </header>
+
+  <div class="view" id="viewSlip">
+    <div class="scanbar">
+      <div class="status" id="scanStatus" role="status" aria-live="polite">
+        <span class="scan-when" id="scanWhen">No checks yet</span>
+        <span class="scan-cov" id="scanCov" hidden></span>
+        <span class="scan-head" id="scanHead">Checks for edges automatically before games: weekdays around 3:40 PM PT, weekends around 8:40 AM PT. Tap Scan now anytime.</span>
+        <div class="scan-close" id="scanClose" hidden></div>
+      </div>
+      <div class="scan-btns">
+        <button class="scan-btn" id="scanBtn">Scan now</button>
+        <button class="cancel-btn" id="cancelBtn" hidden aria-label="Cancel the running scan">Cancel</button>
+      </div>
+    </div>
+    <div class="royal-note" id="safeNote" hidden>
+      <b>Pocket Rockets ♠♠</b>
+      <span>The most careful model. Two legs from two different games, each at least 62% to hit with the model and the market in range, pregame only: either a 2-leg DraftKings parlay at about 2x from any market, or a 2-pick Underdog or PrizePicks entry at 3x. Legs this likely with a real edge are rare, so this tab is quiet most days. Even its tickets lose more often than not, so keep stakes even and think in weeks, not days.</span>
+    </div>
+    <div class="royal-note" id="royalNote" hidden>
+      <b>Royal Flush</b>
+      <span>The riskier model. Lower bars, longer odds and bigger parlays and entries, with the same safety checks. Bigger payouts, but expect to lose more often.</span>
+    </div>
+    <div class="royal-note" id="liveNote" hidden>
+      <b><span class="live-dot" aria-hidden="true"></span>Live · paused</b>
+      <span>Live betting is paused. Over its first 35 tickets it lost 39% of what was staked, and in-game prices move faster than any feed can check them against a sharp book, so there was no way to tell a real edge from a stale price. Past live picks stay graded on the Track Record under Live record. Live games are still priced on the Moneylines board for reference.</span>
+    </div>
+    <div class="eta" id="etaBox" hidden>
+      <div class="bar" role="progressbar" aria-label="Scan progress" aria-valuemin="0" aria-valuemax="100" id="etaBar"><i id="etaFill"></i></div>
+      <div class="eta-row"><span id="etaPhase">Starting the scan</span><b id="etaLeft">about 6 min left</b></div>
+    </div>
+    <section class="card" aria-label="Best bet right now">
+      <div class="tabs" role="tablist" aria-label="Which alerts">
+        <button class="tab" role="tab" id="hf-all" data-hf="all" aria-selected="true">Best bet</button>
+        <button class="tab" role="tab" id="hf-dk" data-hf="dk" aria-selected="false">DraftKings</button>
+        <button class="tab" role="tab" id="hf-ud" data-hf="ud" aria-selected="false">Underdog</button>
+        <button class="tab" role="tab" id="hf-pp" data-hf="pp" aria-selected="false">PrizePicks</button>
+      </div>
+      <div class="kicker" id="heroKicker">Waiting for a scan</div>
+      <div class="big" id="heroBig">—</div>
+      <div class="sub" id="heroSub">Loading alerts…</div>
+      <ol class="hero-legs" id="heroLegs" hidden></ol>
+      <div class="tiles" id="heroTiles">
+        <div><b id="tMult">—</b><span>Multiplier</span></div>
+        <div><b id="tProfit">—</b><span>Profit if it hits</span></div>
+        <div><b id="tExp">—</b><span>Expected back</span><small id="tEv"></small></div>
+      </div>
+      <div class="facts" id="heroFacts"></div>
+      <div class="reasons" id="heroWhy"></div>
+
+      <div class="editor" id="editor" hidden>
+        <div class="legs" id="edLegs"></div>
+        <div class="add-row">
+          <input class="text name" id="edName" placeholder="Add a leg, e.g. Knicks ML" aria-label="New leg">
+          <input class="text odds" id="edOdds" inputmode="numeric" placeholder="-110" aria-label="New leg odds">
+          <button class="chip" id="edAdd">Add</button>
+        </div>
+        <div class="hint" id="edHint"></div>
+      </div>
+
+      <div class="stake-row" id="stakeRow">
+        <button class="chip" id="stakeMinus" aria-label="Lower stake by $10">−$10</button>
+        <label class="stake-box" for="stakeInput"><span>$</span><input id="stakeInput" inputmode="decimal" value="10" aria-label="How much you're putting down, in dollars"></label>
+        <button class="chip" id="stakePlus" aria-label="Raise stake by $10">+$10</button>
+      </div>
+      <div class="stake-note" id="stakeNote">Type any amount, or use the $10 steps.</div>
+      <div class="decide" id="decide">
+        <button class="go pass" id="skipBtn">Pass</button>
+        <button class="go take" id="takeBtn">Take</button>
+      </div>
+      <div class="secondary" id="heroSecondary">
+        <button class="ghost" id="editBtn">Edit legs</button>
+        <button class="ghost" id="comboHeroBtn">Combine</button>
+      </div>
+      <div class="toast" id="toast" role="status"></div>
+    </section>
+
+    <div class="tally">
+      <span class="n" id="tallyN">#0</span>
+      <span class="msg" id="tallyMsg">No bets taken yet</span>
+    </div>
+
+    <section class="card combo" id="comboCard" aria-label="Combined ticket" hidden>
+      <div class="combo-head"><h2>Combo ticket</h2><span class="note" id="comboSub"></span></div>
+      <ul class="combo-legs" id="comboLegs"></ul>
+      <div class="combo-warn" id="comboWarn" hidden></div>
+      <div class="tiles" id="comboTiles">
+        <div><b id="cMult">—</b><span>Multiplier</span></div>
+        <div><b id="cPays">—</b><span>Pays</span><small id="cProfit"></small></div>
+        <div><b id="cHit">—</b><span>Chance all hit</span><small id="cEv"></small></div>
+      </div>
+      <div class="stake-row">
+        <button class="chip" id="cMinus" aria-label="Lower combo stake by $10">−$10</button>
+        <label class="stake-box" for="cStake"><span>$</span><input id="cStake" inputmode="decimal" value="10" aria-label="Combo stake in dollars"></label>
+        <button class="chip" id="cPlus" aria-label="Raise combo stake by $10">+$10</button>
+      </div>
+      <div class="combo-actions">
+        <button class="go take" id="cTake">Take combo</button>
+        <button class="ghost" id="cClear">Clear</button>
+      </div>
+    </section>
+
+    <section id="ideas" hidden>
+      <div class="section-head"><h2>Parlay ideas</h2><span class="note" id="ideasNote">Open picks combined, different games</span></div>
+      <div class="list" id="ideaList"></div>
+    </section>
+
+    <section id="more">
+      <div class="section-head"><h2>More alerts</h2><span class="note" id="nextScan"></span></div>
+      <div class="list" id="alertList"></div>
+    </section>
+
+    <section id="leans">
+      <div class="section-head"><h2>Leans</h2><span class="note">Not bets on their own</span></div>
+      <p class="note" id="leanNote">The pick'em sides the sharp books rate best right now, whether or not an entry from them clears the bar. Build your own entries: a 2-pick (3x) needs each pick near the first number, a 3-pick (6x) near the second, and a strong pick can carry a weaker one. A Lean paired with a discounted pick or a promo is where these usually turn into value. Greyed-out leans have no partner here that makes a 2-pick worth more than it costs. Flat $10 entries assume a bankroll of about $1,000: a month can swing about ±$150.</p>
+      <div class="list" id="leanList"></div>
+    </section>
+
+    <section id="promos">
+      <div class="section-head"><h2>My promos</h2><button class="chip" id="promoToggle">Add promo</button></div>
+      <div class="promo-form" id="promoForm" hidden>
+        <span class="label">App</span><div class="row" id="pfPlatform"></div>
+        <span class="label">Promo</span><div class="row" id="pfType"></div>
+        <div class="pick-fields" id="pfPick" hidden>
+          <span class="label">Sport</span><div class="row" id="pfSport"></div>
+          <span class="label">Player</span>
+          <div class="row"><input class="text name" id="pfPlayer" list="pfPlayers" autocomplete="off" placeholder="e.g. Jalen Brunson" aria-label="Player"><datalist id="pfPlayers"></datalist></div>
+          <span class="label">Stat</span><div class="row" id="pfStat"></div>
+          <span class="label">Side</span><div class="row" id="pfSide"></div>
+          <span class="label" id="pfLineLabel">Lines</span>
+          <div class="row">
+            <input class="text line" id="pfLine" inputmode="decimal" placeholder="Promo 0.5" aria-label="Promo line">
+            <input class="text line" id="pfNormal" inputmode="decimal" placeholder="Normal line" aria-label="Normal line (optional)">
+            <input class="text line" id="pfOdds" inputmode="numeric" placeholder="Odds -110" aria-label="DraftKings odds">
+          </div>
+          <div class="pick-est" id="pfEst" role="status"></div>
+        </div>
+        <span class="label" id="pfValueLabel">Size</span><div class="row" id="pfValue"></div>
+        <span class="label" id="pfStakeLabel">Max stake</span><div class="row" id="pfStake"></div>
+        <span class="label">Expires</span><div class="row" id="pfExpires"></div>
+        <button class="go" id="pfSave">Save promo</button>
+      </div>
+      <div class="list" id="promoList"></div>
+      <p class="note">Each scan finds the best spot for every saved promo, and also checks the apps' own discounted picks and odds boosts.</p>
+    </section>
+
+    <section id="bets">
+      <div class="section-head">
+        <h2>My bets</h2>
+        <div class="row">
+          <button class="chip on" data-filter="open">Open</button>
+          <button class="chip" data-filter="taken">Taken</button>
+          <button class="chip" data-filter="passed">Passed</button>
+          <button class="chip" data-filter="all">All</button>
+        </div>
+      </div>
+      <div class="card combo fuse" id="fuseCard" aria-label="Fuse bets" hidden>
+        <div class="combo-head"><h2>Fuse into one bet</h2><span class="note" id="fuseSub"></span></div>
+        <ul class="combo-legs" id="fuseLegs"></ul>
+        <div class="combo-warn" id="fuseWarn" hidden></div>
+        <div class="tiles">
+          <div><b id="fMult">—</b><span>Multiplier</span></div>
+          <div><b id="fPays">—</b><span>Pays</span><small id="fProfit"></small></div>
+          <div><b id="fHit">—</b><span>Chance all hit</span><small id="fEv"></small></div>
+        </div>
+        <div class="stake-row">
+          <button class="chip" id="fMinus" aria-label="Lower fused stake by $10">−$10</button>
+          <label class="stake-box" for="fStake"><span>$</span><input id="fStake" inputmode="decimal" value="10" aria-label="Fused stake in dollars"></label>
+          <button class="chip" id="fPlus" aria-label="Raise fused stake by $10">+$10</button>
+        </div>
+        <div class="combo-actions">
+          <button class="go take" id="fGo">Fuse bets</button>
+          <button class="ghost" id="fClear">Clear</button>
+        </div>
+      </div>
+      <div class="list" id="betList"></div>
+      <div class="summary">
+        <div><b id="sumRecord">0-0-0</b><span>W-L-P</span></div>
+        <div><b id="sumStaked">$0</b><span>Settled</span></div>
+        <div><b id="sumNet">$0.00</b><span>Net</span></div>
+        <div><b id="sumRoi">—</b><span>ROI</span></div>
+      </div>
+      <p class="note" id="storeNote" hidden>Sign in to keep your bets. Right now they clear when you close this page.</p>
+    </section>
+  </div>
+
+  <div class="view" id="viewBoard" hidden>
+    <div class="royal-note">
+      <b>Moneylines</b>
+      <span>Every game on the slate, run through the simulation. <b>Sim</b> is how often the team won across the runs; <b>Ours</b> blends that with the sharp books, which is the number to trust; <b>Edge</b> is the value at DraftKings' price. ★ marks the likelier winner, ✓ the best price in the game when it passes every check. Most moneylines carry no edge, so this is a board, not a list of bets: the Slip and Royal Flush tabs still decide what's worth taking.</span>
+    </div>
+    <section class="card" aria-label="Moneyline board">
+      <div class="model-row" role="group" aria-label="Sport" id="boardSports"></div>
+      <div class="model-row" role="group" aria-label="Order">
+        <button class="chip on" data-bsort="edge">Best edge first</button>
+        <button class="chip" data-bsort="time">By start time</button>
+        <button class="chip" data-bsort="sure">Surest winners</button>
+      </div>
+      <div class="board-cols"><span>Team · DK price</span><span>Sim</span><span>Ours</span><span>Market</span><span>Edge</span></div>
+      <div id="boardList" style="display:grid;gap:0"></div>
+      <p class="note" id="boardNote">Fills in after the next scan.</p>
+    </section>
+  </div>
+
+  <div class="view" id="viewRecord" hidden>
+    <section class="card" aria-label="Scan track record">
+      <div class="tabs" role="tablist" aria-label="Which alerts">
+        <button class="tab" role="tab" id="rf-all" data-rfilter="all" aria-selected="true">Every alert</button>
+        <button class="tab" role="tab" id="rf-taken" data-rfilter="taken" aria-selected="false">Ones I took</button>
+        <button class="tab" role="tab" id="rf-skipped" data-rfilter="skipped" aria-selected="false">Ones I skipped</button>
+      </div>
+      <div class="model-row" id="recMonths" role="group" aria-label="Which period"></div>
+      <div class="big" id="recWin">$0.00</div>
+      <div class="sub" id="recSub">Profit at $10 each · no graded alerts yet</div>
+      <div class="sub" id="recRange" hidden></div>
+      <svg class="spark" id="recChart" viewBox="0 0 320 90" preserveAspectRatio="none" role="img" aria-label="Running paper profit at $10 per alert"></svg>
+      <div class="stats">
+        <div><b id="recProfit">—</b><span>Win rate</span></div>
+        <div><b id="recRoi">—</b><span>ROI</span></div>
+        <div><b id="recRecord">0-0-0</b><span>W-L-P</span></div>
+        <div><b id="recBreak">—</b><span>Break-even win %</span></div>
+        <div><b id="recExpected">—</b><span>Wins: expected / actual</span></div>
+        <div><b id="recClv">—</b><span id="recClvLbl">Beat the closing line</span></div>
+      </div>
+      <p class="verdict" id="recVerdict">Every scan alert is graded here after its game ends, whether you bet it or not.</p>
+    </section>
+
+    <section>
+      <div class="section-head"><h2>Day by day</h2></div>
+      <div class="sheet-wrap"><table class="sheet" id="recDays"></table></div>
+    </section>
+
+    <section>
+      <div class="section-head"><h2>By sport and bet type</h2></div>
+      <div class="sheet-wrap"><table class="sheet" id="recBreakdown"></table></div>
+    </section>
+
+    <section>
+      <div class="section-head"><h2>Every pick</h2><button class="chip" id="csvBtn">Download CSV</button></div>
+      <div class="sheet-wrap"><table class="sheet" id="recSheet"></table></div>
+      <p class="note" id="recNote">Paper results assume $10 on every alert at the price in the alert. Flat $10 tickets call for a bankroll of about $1,000: at these payouts a month can swing about ±$150 either way.</p>
+    </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  const PAYOUTS = {
+    Underdog: { champions_ca: { 2: 3, 3: 6, 4: 10, 5: 20, 6: 35 }, standard: { 2: 3.5, 3: 6.5, 4: 12, 5: 20, 6: 35 } },
+    PrizePicks: { power: { 2: 3, 3: 6, 4: 10, 5: 20, 6: 37.5 }, flex: { 3: 3, 4: 6, 5: 10, 6: 25 } },
+  };
+  const DEFAULT_PAYOUTS = { Underdog: "champions_ca", PrizePicks: "power" };
+  const isPickem = (platform) => platform === "Underdog" || platform === "PrizePicks";
+  const SCAN_TASK = "YOUR_SCHEDULED_TASK_ID";
+  const LIVE_TASK = "YOUR_SCHEDULED_TASK_ID";   // Scan live button (in-game scan)
+  const SPORT_NAMES = { nba: "NBA", wnba: "WNBA", nfl: "NFL", ncaaf: "College football", soccer: "Soccer", tennis: "Tennis", nhl: "NHL", multi: "Multi-sport" };
+  const KIND_NAMES = { single: "DK single", parlay: "DK parlay", underdog: "Underdog" };
+  const PAPER = 10;
+
+  const $ = (id) => document.getElementById(id);
+  const dec = (a) => (a >= 100 ? 1 + a / 100 : a <= -100 ? 1 + 100 / Math.abs(a) : NaN);
+  const amer = (d) => (!(d > 1) ? NaN : d >= 2 ? Math.round((d - 1) * 100) : Math.round(-100 / (d - 1)));
+  const fmtA = (a) => (isNaN(a) || a == null ? "—" : a > 0 ? "+" + a : "−" + Math.abs(a));
+  const money = (x) => (x < 0 ? "−$" : "$") + Math.abs(x).toFixed(2);
+  const pct = (p) => (p * 100).toFixed(1) + "%";
+  const parseOdds = (s) => {
+    const v = Number(String(s).replace(/[−–]/g, "-").replace(/[^\d+-.]/g, ""));
+    return isFinite(v) && Math.abs(v) >= 100 ? Math.round(v) : null;
+  };
+
+  let db = null;
+  let alertsAll = [];
+  let bets = [];
+  let localBets = [];
+  let hfilter = "all";
+  let selected = null;
+  let editing = null;          // {alertId, legs: [{name, odds}]}
+  const stakes = {};           // alert id -> stake chosen on this visit
+  let betFilter = "open";
+  let rfilter = "all";
+  // Track Record period: "all" or a month "m:YYYY-MM" (Pacific time). Defaults to this month.
+  const PT_PARTS = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" });
+  const ptYMD = (ms) => { const o = {}; PT_PARTS.formatToParts(new Date(ms)).forEach((x) => (o[x.type] = x.value)); return o.year + "-" + o.month + "-" + o.day; };
+  const ptMonth = (ms) => ptYMD(ms).slice(0, 7);
+  const monthLabel = (ym) => new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1, 15)).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" });
+  const dayLabel = (ymd) => new Date(Date.UTC(+ymd.slice(0, 4), +ymd.slice(5, 7) - 1, +ymd.slice(8, 10), 12)).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+  let rmodel = "m:" + ptMonth(Date.now());
+  let currentModel = "core";       // "core" on Slip, "risky" on Royal Flush, "live" on Live
+  const modelOf = (x) => (x && x.model) || "core";
+  // What the sharp books alone say (no model): DraftKings' price against their fair price,
+  // or for pick'em the weakest pick's market chance against the break-even per pick.
+  function sharpText(a) {
+    if (typeof a.ev_market === "number") return "Sharp books' price: " + (a.ev_market >= 0 ? "+" : "−") + Math.abs(a.ev_market * 100).toFixed(1) + "%";
+    const pm = (a.legs_detail || []).map((l) => l.p_mkt).filter((x) => typeof x === "number");
+    if (typeof a.break_even_pick === "number" && pm.length) return "Sharp books: every pick " + pct(Math.min(...pm)) + "+ (needs " + pct(a.break_even_pick) + ")";
+    return "";
+  }
+  const isRisky = (x) => modelOf(x) === "risky";
+  const MODEL_NAMES = { core: "Slip", risky: "Royal Flush", live: "Live", safe: "Pocket Rockets" };
+  function modelTag(x) {
+    const m = modelOf(x);
+    if (m === "core") return null;
+    const t = document.createElement("span");
+    t.className = "tag " + (m === "risky" ? "royal" : m === "safe" ? "safe" : "live");
+    t.textContent = MODEL_NAMES[m];
+    return t;
+  }
+
+  function toast(msg) {
+    $("toast").textContent = msg;
+    clearTimeout(toast.t);
+    toast.t = setTimeout(() => ($("toast").textContent = ""), 3200);
+  }
+
+  // ---------- alert helpers
+  function normLegs(a) {
+    if (Array.isArray(a.legs) && a.legs.length) {
+      return a.legs.map((l, i) => (l && typeof l === "object")
+        ? { name: l.name || "Leg " + (i + 1), odds: typeof l.odds === "number" ? l.odds : null, game: l.game || null }
+        : { name: "Leg " + (i + 1), odds: Number(l) });
+    }
+    if (isPickem(a.platform)) return String(a.bet || "").split(" + ").filter(Boolean).map((n) => ({ name: n.trim(), odds: null }));
+    return [{ name: a.bet || "Bet", odds: typeof a.odds === "number" ? a.odds : null }];
+  }
+  function ticketDecimal(platform, legs, payouts) {
+    if (isPickem(platform)) {
+      const tbl = PAYOUTS[platform][payouts] || PAYOUTS[platform][DEFAULT_PAYOUTS[platform]];
+      return tbl[legs.length] || NaN;
+    }
+    if (!legs.length || legs.some((l) => typeof l.odds !== "number")) return NaN;
+    return legs.reduce((m, l) => m * dec(l.odds), 1);
+  }
+  function alertDecimal(a) {
+    if (typeof a.decimal === "number" && a.decimal > 1) return a.decimal;
+    if (typeof a.odds === "number") return dec(a.odds);
+    const m = parseFloat(String(a.odds || "").replace(/[^\d.]/g, ""));
+    if (m > 1) return m;
+    return ticketDecimal(a.platform, normLegs(a), a.payouts);
+  }
+  const priceText = (platform, d, n) => (isPickem(platform) ? (isNaN(d) ? "—" : n + "-pick " + d + "x") : fmtA(amer(d)));
+  const isTaken = (a) => a.taken === true || bets.some((b) => b.alert_id === a.id || (Array.isArray(b.alert_ids) && b.alert_ids.includes(a.id)));
+  const graded = (a) => ["won", "lost", "push", "void"].includes(a.result);
+  // Suggested stake: more on likely edges, less on long shots (a quarter of the Kelly
+  // stake on a $400 bankroll, in $10 steps, $5 for long shots, never over $30).
+  // Promos keep their own stake. The user can type any amount.
+  function suggestedStake(a) {
+    if (a.promo_id && typeof a.stake === "number") return a.stake;
+    if (modelOf(a) === "safe") return 10;   // Pocket Rockets: even $10 stakes, the point is steadiness
+    const d = alertDecimal(a);
+    if (typeof a.p !== "number" || !(a.p > 0) || !(d > 1)) return 10;
+    const ev = typeof a.ev === "number" ? a.ev : a.p * d - 1;
+    if (!(ev > 0)) return 10;
+    const de = (1 + ev) / a.p;
+    const k = ev / (de - 1);
+    const raw = 100 * k;
+    return raw < 7.5 ? 5 : Math.min(30, Math.round(raw / 10) * 10);
+  }
+  const stakeFor = (a) => stakes[a.id] || suggestedStake(a);
+  const fmtStake = (x) => (Math.round(x * 100) / 100).toString();
+  const multText = (d) => (d >= 10 ? d.toFixed(1) : d.toFixed(2)).replace(/\.?0+$/, "") + "x";
+
+  // "Best bang for your buck": how likely it is to pay and how much it pays, together.
+  // Ranking by edge alone always crowns long-shot parlays (edge multiplies with every
+  // leg). This is the growth a bankroll gets from the bet at its best stake size
+  // (Kelly), which rewards a big edge but heavily discounts payouts that rarely come.
+  function valueScore(p, d, ev) {
+    if (typeof p !== "number" || !(p > 0) || p >= 1) return typeof ev === "number" ? ev / 4 : -1;
+    const de = typeof ev === "number" ? (1 + ev) / p : d;
+    if (!(de > 1)) return -1;
+    const b = de - 1, f = (b * p - (1 - p)) / b;
+    if (f <= 0) return Math.min(0, typeof ev === "number" ? ev : p * de - 1);
+    return p * Math.log(1 + b * f) + (1 - p) * Math.log(1 - f);
+  }
+  const valueOf = (a) => valueScore(a.p, alertDecimal(a), a.ev);
+  // ---------- picks that already started can't be bet anymore
+  // An alert's "start" is text like "Wed 4:00 PM PT" (its earliest game), so it's read as
+  // the first such day and time on or after the moment the alert was posted.
+  function ptOffsetMin(ms) {
+    try {
+      const d = new Date(ms);
+      return Math.round((new Date(d.toLocaleString("en-US", { timeZone: "America/Los_Angeles" })) - new Date(d.toLocaleString("en-US", { timeZone: "UTC" }))) / 60000);
+    } catch (e) { return -480; }
+  }
+  const DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+  function alertStartMs(a) {
+    if (typeof a.start_ms === "number") return a.start_ms;
+    const created = a.created || 0;
+    const m = /\b(sun|mon|tue|wed|thu|fri|sat)[a-z]*\.?,?\s+(\d{1,2}):(\d{2})\s*(am|pm)/i.exec(String(a.start || ""));
+    if (!m || !created) return null;
+    const off = ptOffsetMin(created);
+    const wall = new Date(created + off * 60000);   // the posting moment on a Pacific clock
+    let h = parseInt(m[2], 10) % 12 + (m[4].toLowerCase() === "pm" ? 12 : 0);
+    const delta = (DAYS.indexOf(m[1].toLowerCase()) - wall.getUTCDay() + 7) % 7;
+    let t = Date.UTC(wall.getUTCFullYear(), wall.getUTCMonth(), wall.getUTCDate() + delta, h, parseInt(m[3], 10)) - off * 60000;
+    if (t < created - 6 * 3600 * 1000) t += 7 * 86400 * 1000;
+    return t;
+  }
+  // Pregame picks drop off once their first game starts; live picks after 3 hours;
+  // anything without a readable start after 36 hours.
+  function expired(a) {
+    const now = Date.now();
+    if (modelOf(a) === "live" || /^live/i.test(String(a.start || ""))) return now - (a.created || 0) > 3 * 3600 * 1000;
+    const st = alertStartMs(a);
+    if (st != null) return now > st + 5 * 60 * 1000;
+    return now - (a.created || 0) > 36 * 3600 * 1000;
+  }
+  function liveAlerts() {
+    return alertsAll
+      .filter((a) => a.status !== "dismissed" && a.status !== "stale" && !graded(a) && !isTaken(a) && !expired(a))
+      .filter((a) => modelOf(a) === currentModel)
+      .filter((a) => hfilter === "all" || (hfilter === "dk" ? !isPickem(a.platform) : a.platform === (hfilter === "ud" ? "Underdog" : "PrizePicks")))
+      .sort((x, y) => valueOf(y) - valueOf(x));
+  }
+
+  const scanDocs = { main: null, live: null };   // scans/latest (daily 8 AM + Scan now) and scans/live
+  let scanDoc = null;
+  const isLiveView = () => currentModel === "live";
+  function syncScanDoc() { scanDoc = isLiveView() ? scanDocs.live : scanDocs.main; }
+  let scanNote = null;
+  let scanBusyLocal = false;
+  const clock = (ms) => new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  function scanBusy() {
+    const sd = scanDoc;
+    if (!sd) return false;
+    // A new request keeps the previous scan's started_at until the scan actually starts,
+    // so time a request from requested_at (the cloud task can take a few minutes to
+    // spin up) and a running scan from started_at.
+    if (sd.status === "requested") return Date.now() - (sd.requested_at || 0) < 10 * 60 * 1000;
+    if (sd.status === "running")
+      return Date.now() - (sd.started_at || sd.requested_at || 0) < (isLiveView() ? 6 : 25) * 60 * 1000;  // a stuck live scan frees the button after 6 min
+    return false;
+  }
+  // "Last check" stamp: time, plus the day when it wasn't today, plus how long ago.
+  function whenText(ms) {
+    const d = new Date(ms), now = new Date();
+    const sameDay = d.toDateString() === now.toDateString();
+    const day = sameDay ? "" : d.toLocaleDateString([], { weekday: "short" }) + " ";
+    const mins = Math.max(0, Math.round((Date.now() - ms) / 60000));
+    const ago = mins < 1 ? "just now" : mins < 60 ? mins + " min ago" : Math.round(mins / 60) + " hr ago";
+    return day + clock(ms) + " · " + ago;
+  }
+  // Headline under the stamp. Busy and error states come first; otherwise edge / no edge.
+  function scanHeadline() {
+    const sd = scanDoc;
+    if (!sd) return isLiveView() ? "Tap Scan live while games are on. Results in about 2 minutes." : "Checks for edges automatically before games: weekdays around 3:40 PM PT, weekends around 8:40 AM PT. Tap Scan now anytime.";
+    if (scanBusy()) return sd.status === "running" ? (isLiveView() ? "Reading live scores and lines…" : "Checking now. Picks show up here the moment they're found.") : "Scan requested. Starting up, which can take a minute or two…";
+    if (sd.status === "cancelled") return "You cancelled the last scan.";
+    if (sd.status === "failed") return "The last scan didn't finish. Tap Scan now to try again.";
+    if (sd.status !== "done") return "The last scan request didn't start. Tap Scan now to try again.";
+    const open = liveAlerts().length;
+    if (open) return open === 1 ? "1 pick clears the bar. It's below." : open + " picks clear the bar. Best one is below.";
+    if (isLiveView()) {
+      if (!sd.coverage || !sd.coverage.live) return sd.summary || "No games in progress right now.";
+      return "There isn't a good live edge right now.";
+    }
+    return currentModel === "risky" ? "There isn't a good Royal Flush edge right now."
+      : currentModel === "safe" ? "No Pocket Rockets parlay right now. That's normal: most days only a few qualify." : "There isn't a good edge right now.";
+  }
+  // Start times arrive as ISO timestamps or as text like "Tue 4:00 PM PT".
+  function startText(s) {
+    if (!s) return "";
+    if (/^\d{4}-\d{2}-\d{2}T/.test(String(s))) {
+      const d = new Date(s);
+      if (!isNaN(d)) return d.toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" });
+    }
+    return String(s);
+  }
+  // The nearest miss, written by the scan as closest_core / closest_risky / closest.
+  function closestFor() {
+    const sd = scanDoc;
+    if (!sd) return null;
+    if (isLiveView()) return sd.closest || null;
+    if (currentModel === "safe") return sd.closest_safe || null;
+    return (currentModel === "risky" ? sd.closest_risky : sd.closest_core) || sd.closest || null;
+  }
+  function renderClosest() {
+    const box = $("scanClose");
+    const sd = scanDoc;
+    const c = closestFor();
+    const show = !!(sd && sd.status === "done" && !scanBusy() && !liveAlerts().length && c && c.bet);
+    box.hidden = !show;
+    box.replaceChildren();
+    if (!show) return;
+    const lead = document.createElement("div");
+    lead.className = "lead";
+    lead.append("Closest: ");
+    const b = document.createElement("b");
+    b.textContent = c.bet + (c.platform ? " on " + c.platform : "");
+    lead.append(b);
+    if (c.model === "risky" && currentModel !== "risky") {
+      const t = document.createElement("span"); t.className = "tag"; t.textContent = "Royal Flush"; lead.append(t);
+    }
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    const bits = [];
+    if (c.decimal > 1) bits.push(multText(c.decimal) + " · $10 pays $" + (10 * c.decimal).toFixed(2));
+    if (typeof c.p === "number") bits.push(Math.round(c.p * 1000) / 10 + "% to hit");
+    if (c.short_by) bits.push(c.short_by.charAt(0).toUpperCase() + c.short_by.slice(1));
+    else if (typeof c.ev === "number" && typeof c.needed_ev === "number")
+      bits.push("Edge " + (c.ev >= 0 ? "+" : "") + (c.ev * 100).toFixed(1) + "%, needs +" + (c.needed_ev * 100).toFixed(1) + "%");
+    meta.textContent = bits.join(" · ");
+    const ul = document.createElement("ul");
+    (Array.isArray(c.legs) && c.legs.length ? c.legs : [{ name: c.bet }]).forEach((l) => {
+      const li = document.createElement("li");
+      const top = document.createElement("div");
+      top.className = "leg-top";
+      top.textContent = l.name || "Leg";
+      if (typeof l.odds === "number") { const s = document.createElement("span"); s.textContent = fmtA(l.odds); top.append(s); }
+      else if (l.line) { const s = document.createElement("span"); s.textContent = l.line; top.append(s); }
+      li.append(top);
+      const where = [l.game, l.sport, startText(l.start)].filter(Boolean).join(" · ");
+      if (where) { const g = document.createElement("div"); g.className = "leg-game"; g.textContent = where; li.append(g); }
+      ul.append(li);
+    });
+    box.append(lead, meta, ul);
+  }
+  // ---------- live time estimate while a scan runs
+  function typicalMs() {
+    const arr = scanDoc && Array.isArray(scanDoc.recent_durations) ? scanDoc.recent_durations.filter((x) => x > 0) : [];
+    if (!arr.length) return isLiveView() ? 90 * 1000 : 6 * 60 * 1000;
+    const sorted = arr.slice().sort((a, b) => a - b);
+    return sorted[Math.floor(sorted.length / 2)];
+  }
+  function fmtDur(ms) {
+    const t = Math.max(0, Math.round(ms / 1000));
+    const m = Math.floor(t / 60), sec = t % 60;
+    return m ? m + " min " + String(sec).padStart(2, "0") + " s" : sec + " s";
+  }
+  let localStart = null;
+  function renderEta() {
+    const busy = scanBusy() || scanBusyLocal;
+    $("etaBox").hidden = !busy;
+    if (!busy) { localStart = null; return; }
+    const sd = scanDoc || {};
+    const running = scanBusy() && sd.status === "running";
+    const start = running ? sd.started_at : (scanBusy() ? sd.requested_at : (localStart = localStart || Date.now()));
+    const elapsed = Math.max(0, Date.now() - start);
+    const total = typicalMs() + (running ? 0 : 45000);  // a requested scan needs ~45 s to spin up
+    let remaining = total - elapsed;
+    const p = running && typeof sd.progress === "number" ? Math.min(0.99, Math.max(0, sd.progress)) : null;
+    if (p !== null && p > 0.08 && elapsed > 20000) remaining = 0.5 * remaining + 0.5 * (elapsed * (1 - p) / p);
+    const frac = Math.min(0.97, Math.max(p || 0, elapsed / total));
+    $("etaFill").style.width = Math.max(3, Math.round(frac * 100)) + "%";
+    $("etaBar").setAttribute("aria-valuenow", String(Math.round(frac * 100)));
+    $("etaPhase").textContent = running ? sd.phase || "Scanning" : "Starting the scan";
+    $("etaLeft").textContent = remaining > 15000 ? "about " + fmtDur(remaining) + " left"
+      : remaining > -90000 ? "almost done" : "taking longer than usual";
+  }
+  setInterval(() => { if (scanBusy() || scanBusyLocal || !$("etaBox").hidden) renderEta(); }, 1000);
+
+  function renderScan() {
+    renderEta();
+    const busy = scanBusy() || scanBusyLocal;
+    $("scanBtn").disabled = busy;
+    $("cancelBtn").hidden = !busy;
+    $("scanBtn").textContent = busy ? "Scanning…" : (isLiveView() ? "Scan live" : "Scan now");
+    const last = scanDoc && scanDoc.finished_at;
+    $("scanWhen").textContent = last ? "Last check " + whenText(last) : "No checks yet";
+    const cv = scanDoc && scanDoc.coverage;
+    const covBits = [];
+    if (cv && cv.games) {
+      const names = { nba: "NBA", wnba: "WNBA", nfl: "NFL", ncaaf: "college football", soccer: "soccer", tennis: "tennis" };
+      covBits.push("Checked " + cv.games + (isLiveView() ? (cv.games === 1 ? " live game" : " live games") : (cv.games === 1 ? " game" : " games")) +
+        (Array.isArray(cv.sports) && cv.sports.length ? " (" + cv.sports.map((s) => names[s] || s).join(", ") + ")" : ""));
+      const lines = (cv.player_lines || 0) + (cv.pickem_lines || 0);
+      if (lines) covBits.push(lines + " player lines");
+      if (cv.live && !isLiveView()) covBits.push(cv.live + " live");
+    }
+    if (scanDoc && typeof scanDoc.credits_remaining === "number") {
+      const cr = scanDoc.credits_remaining;
+      covBits.push(cr + " odds lookups left");
+      // Below the floors the scans keep for Scan live, the daily scan can't pull DraftKings prices,
+      // so DraftKings singles and parlays pause until the monthly reset on the 1st.
+      if (!isLiveView() && cr <= 60) covBits.push(cr <= 30 ? "Odds lookups are out: DraftKings picks pause until the 1st" : "Odds lookups nearly out: only Scan now still pulls DraftKings prices until the 1st");
+    }
+    $("scanCov").hidden = !covBits.length;
+    $("scanCov").textContent = covBits.join(" · ");
+    $("scanHead").textContent = scanNote || scanHeadline();
+    if (scanNote) $("scanClose").hidden = true; else renderClosest();
+    $("nextScan").textContent = scanDoc && scanDoc.finished_at ? "Updated " + clock(scanDoc.finished_at) : "";
+  }
+  setInterval(() => { if (!scanBusy() && !scanBusyLocal) renderScan(); }, 30000);  // keeps "min ago" fresh
+
+  const SCAN_ERRORS = {
+    approval_required: "Allow Memento Mori to start scans when Claude asks, then tap Scan now again.",
+    not_in_manifest: "Allow Memento Mori to start scans in this page's permissions, then tap Scan now again.",
+    server_not_connected: "Scans start through the Claude Code Remote connector. Add it in claude.ai Settings, Connectors, then try again.",
+    needs_reauth: "Reconnect Claude Code Remote in claude.ai Settings, Connectors, then try again.",
+    selection_required: "Choose which Claude Code Remote connection to use when Claude asks, then try again.",
+    blocked_by_policy: "Your organization blocks starting scans from pages. Ask Claude in chat to run a scan instead.",
+  };
+  // Merge into scans/latest so the scan history behind the time estimate is kept.
+  async function writeScan(fields) {
+    if (!db) return;
+    const ref = db.doc(isLiveView() ? "scans/live" : "scans/latest");
+    try { await ref.update(fields); }
+    catch (e) { try { await ref.set(fields); } catch (x) {} }
+  }
+  // Cancel: the scan runs in the cloud, so this sets a stop flag that each scan checks
+  // before it spends odds lookups and at every stage after that.
+  $("cancelBtn").onclick = async () => {
+    const now = Date.now();
+    await writeScan({ status: "cancelled", cancel_requested: true, cancelled_at: now, finished_at: now,
+      progress: 1, phase: "Cancelled", summary: "Scan cancelled." });
+    scanBusyLocal = false;
+    scanNote = "Scan cancelled. If it had already pulled odds, those lookups were used; nothing more will be spent.";
+    renderScan();
+    setTimeout(() => { scanNote = null; renderScan(); }, 6000);
+  };
+  $("scanBtn").onclick = async () => {
+    if (scanBusyLocal || scanBusy()) return;
+    const live = isLiveView();
+    scanBusyLocal = true;
+    scanNote = "Starting a scan…";
+    renderScan();
+    let mcp = null;
+    try { mcp = window.claude && window.claude.use ? await window.claude.use("mcp") : null; } catch (e) {}
+    if (!mcp) {
+      scanNote = "Scanning from here needs the page open in claude.ai. You can also ask Claude in chat to run a scan.";
+      scanBusyLocal = false;
+      renderScan();
+      return;
+    }
+    const requested = Date.now();
+    await writeScan({ status: "requested", requested_at: requested, progress: 0, phase: "Starting the scan", cancel_requested: false });
+    try {
+      await mcp.callTool("Claude Code Remote", "fire_trigger", {
+        trigger_id: live ? LIVE_TASK : SCAN_TASK,
+        text: "Started from the Memento Mori " + (live ? "Scan live" : "Scan now") + " button at " + new Date(requested).toISOString() + ".",
+      });
+      scanNote = null;
+    } catch (e) {
+      const code = e && e.code;
+      if (SCAN_ERRORS[code]) {
+        scanNote = SCAN_ERRORS[code];
+        await writeScan({ status: "failed", requested_at: requested, summary: "The scan didn't start." });
+      } else if (code === "tool_error") {
+        scanNote = "Couldn't start the scan: " + (e.message || "the scan task refused the request.");
+        await writeScan({ status: "failed", requested_at: requested, summary: "The scan didn't start." });
+      } else {
+        scanNote = "The scan may have started. If nothing changes in a few minutes, tap Scan now again.";
+      }
+    }
+    scanBusyLocal = false;
+    renderScan();
+  };
+
+  // ---------- hero card
+  function renderHero() {
+    document.querySelectorAll("[data-hf]").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.hf === hfilter)));
+    const live = liveAlerts();
+    const a = live.find((x) => x.id === selected) || live[0] || null;
+    const facts = $("heroFacts");
+    facts.textContent = "";
+
+    if (!a) {
+      editing = null;
+      if (document.body.dataset.view === "slip") document.body.dataset.mode = "single";
+      $("heroKicker").textContent = (currentModel !== "core" ? MODEL_NAMES[currentModel] + " · " : "") + (hfilter === "all" ? "Nothing to bet" : "Nothing on " + ({ dk: "DraftKings", ud: "Underdog", pp: "PrizePicks" })[hfilter]);
+      $("heroBig").textContent = "No edge";
+      $("heroSub").textContent = scanBusy() ? "A scan is running. Picks appear here when it finds one." : (isLiveView() ? "No live line is far enough off right now. Tap Scan live to check again." : "Nothing clears the bar right now. Tap Scan now to check again.");
+      $("heroWhy").textContent = "Passing is the right call on most slates. Only bets that beat the price show up here.";
+      ["editor", "stakeRow", "stakeNote", "decide", "heroSecondary", "heroTiles", "heroLegs"].forEach((id) => ($(id).hidden = true));
+      return;
+    }
+    ["stakeRow", "stakeNote", "decide", "heroSecondary", "heroTiles"].forEach((id) => ($(id).hidden = false));
+    const isEdit = editing && editing.alertId === a.id;
+    const legs = isEdit ? editing.legs : normLegs(a);
+    const d = isEdit ? ticketDecimal(a.platform, legs, a.payouts) : alertDecimal(a);
+    const stake = stakeFor(a);
+    const pickem = isPickem(a.platform);
+    const kind = pickem ? "underdog" : legs.length > 1 ? "parlay" : "single";
+    document.body.dataset.mode = kind;
+
+    const kindWord = pickem ? "Pick'em" + (a.payouts && a.payouts !== "champions_ca" ? " " + a.payouts : "") : kind === "parlay" ? "Parlay" : "Single";
+    $("heroKicker").textContent = [modelOf(a) !== "core" ? MODEL_NAMES[modelOf(a)] : "", a.platform || "Bet", SPORT_NAMES[a.sport] || a.sport, kindWord].filter(Boolean).join(" · ");
+    $("heroBig").textContent = isNaN(d) ? "—" : money(stake * d);
+    $("heroSub").textContent = (isEdit ? legs.map((l) => l.name).join(" + ") || "No legs" : a.bet || "Bet") + " · " + priceText(a.platform, d, legs.length);
+
+    // Every leg of the ticket, so a parlay or entry can be built exactly as recommended.
+    const hl = $("heroLegs");
+    hl.textContent = "";
+    if (legs.length > 1 && !isEdit) {
+      const games = Array.isArray(a.legs) ? a.legs : [];
+      legs.forEach((l, i) => {
+        const li = document.createElement("li");
+        const nm = document.createElement("b");
+        nm.textContent = String(l.name || "Leg " + (i + 1)).replace(/^LIVE /, "");
+        li.append(nm);
+        if (typeof l.odds === "number") { const o = document.createElement("span"); o.className = "odds"; o.textContent = fmtA(l.odds); li.append(o); }
+        const g = l.game || (games[i] && games[i].game);
+        if (g) { const sm = document.createElement("small"); sm.textContent = g; li.append(sm); }
+        hl.append(li);
+      });
+    }
+    hl.hidden = !hl.childElementCount;
+    if (legs.length > 1 && !isEdit) $("heroSub").textContent = (pickem ? legs.length + "-pick entry" : legs.length + "-leg parlay") + " · " + priceText(a.platform, d, legs.length) + " · build every leg below";
+
+    const addFact = (t) => { const s = document.createElement("span"); s.className = "fact"; s.textContent = t; facts.append(s); };
+    $("tMult").textContent = isNaN(d) ? "—" : multText(d);
+    $("tProfit").textContent = isNaN(d) ? "—" : money(stake * (d - 1));
+    if (!isEdit && typeof a.p === "number" && !isNaN(d)) {
+      const back = stake * a.p * d;
+      $("tExp").textContent = money(back);
+      $("tEv").textContent = (back >= stake ? "+" : "−") + money(Math.abs(back - stake)).replace("−", "") + " vs your $" + fmtStake(stake);
+    } else {
+      $("tExp").textContent = "—";
+      $("tEv").textContent = isEdit ? "edited, not modeled" : "";
+    }
+    if (a.promo && !isEdit) {
+      const s2 = document.createElement("span");
+      s2.className = "fact promo";
+      s2.textContent = "Uses your " + a.promo;
+      facts.append(s2);
+    }
+    if (!isEdit) {
+      if (live.length > 1 && a === live[0] && hfilter === "all") addFact("Best mix of chance and payout");
+      if (typeof a.p === "number") addFact(pct(a.p) + " to hit");
+      if (typeof a.ev === "number") addFact("Edge " + (a.ev >= 0 ? "+" : "−") + Math.abs(a.ev * 100).toFixed(1) + "%");
+      const sharp = sharpText(a);
+      if (sharp) addFact(sharp);
+      if (typeof a.worst_odds === "number") addFact("Take at " + fmtA(a.worst_odds) + " or better");
+    } else {
+      addFact("Edited · not the scan's pick");
+    }
+    if (a.start) addFact(a.start);
+    $("heroWhy").textContent = isEdit ? "" : a.reasons || "";
+
+    if (document.activeElement !== $("stakeInput")) $("stakeInput").value = fmtStake(stake);
+    $("stakeNote").textContent = isEdit ? "Type any amount, or use the $10 steps."
+      : "Suggested $" + fmtStake(suggestedStake(a)) + ": more on likely edges, less on long shots. Type any amount, or use the $10 steps.";
+    $("takeBtn").textContent = isEdit ? "Take edited" : "Take";
+    $("editBtn").textContent = isEdit ? "Cancel edit" : "Edit legs";
+    $("takeBtn").disabled = isEdit && (isNaN(d) || (pickem ? legs.length < 2 || legs.length > 6 : legs.length < 1));
+
+    $("editor").hidden = !isEdit;
+    if (isEdit) renderEditor(a);
+  }
+
+  function renderEditor(a) {
+    const ud = isPickem(a.platform);
+    const box = $("edLegs");
+    box.textContent = "";
+    editing.legs.forEach((l, i) => {
+      const row = document.createElement("div");
+      row.className = "leg";
+      const nm = document.createElement("span");
+      nm.className = "nm";
+      nm.textContent = l.name;
+      row.append(nm);
+      if (!ud) {
+        const od = document.createElement("span");
+        od.className = "od";
+        od.textContent = fmtA(l.odds);
+        row.append(od);
+      }
+      const rm = document.createElement("button");
+      rm.textContent = "Remove";
+      rm.setAttribute("aria-label", "Remove " + l.name);
+      rm.onclick = () => { editing.legs.splice(i, 1); renderHero(); };
+      row.append(rm);
+      box.append(row);
+    });
+    $("edOdds").hidden = ud;
+    $("edName").placeholder = ud ? "Add a pick, e.g. Brunson " + (a.platform === "PrizePicks" ? "More" : "Higher") + " 26.5 pts" : "Add a leg, e.g. Knicks ML";
+    const tbl = ud ? (PAYOUTS[a.platform][a.payouts] || PAYOUTS[a.platform][DEFAULT_PAYOUTS[a.platform]]) : null;
+    $("edHint").textContent = ud
+      ? a.platform + " pays " + Object.keys(tbl).map((k) => k + " picks " + tbl[k] + "x").join(", ") + ". Picks you add weren't checked by the scan."
+      : "Each leg multiplies the payout. Legs you add weren't checked by the scan.";
+  }
+
+  function addLeg() {
+    const live = liveAlerts();
+    const a = live.find((x) => x.id === (editing && editing.alertId));
+    if (!a) return;
+    const name = $("edName").value.trim();
+    if (!name) { toast("Name the leg first."); return; }
+    let odds = null;
+    if (!isPickem(a.platform)) {
+      odds = parseOdds($("edOdds").value);
+      if (odds == null) { toast("Enter American odds like -110 or +150."); return; }
+    } else if (editing.legs.length >= 6) { toast(a.platform + " entries top out at 6 picks."); return; }
+    editing.legs.push({ name, odds });
+    $("edName").value = "";
+    $("edOdds").value = "";
+    renderHero();
+  }
+
+  // ---------- taking a bet
+  async function take(a, opts) {
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    const edited = !!(opts && opts.edited);
+    const legs = edited ? opts.legs : normLegs(a);
+    const d = edited ? ticketDecimal(a.platform, legs, a.payouts) : alertDecimal(a);
+    if (isNaN(d)) { toast("This ticket needs odds on every leg."); return; }
+    const stake = stakeFor(a);
+    const kind = isPickem(a.platform) ? a.platform.toLowerCase() : legs.length > 1 ? "parlay" : "single";
+    const doc = {
+      created: Date.now(), alert_id: a.id, edited, kind, platform: a.platform || "DraftKings", sport: a.sport || null,
+      label: edited ? legs.map((l) => l.name).join(" + ") : a.bet || "Bet",
+      legs, stake, decimal: d, price: priceText(a.platform, d, legs.length),
+      p: edited ? null : (typeof a.p === "number" ? a.p : null),
+      status: "open",
+    };
+    if (isPickem(a.platform)) doc.payouts = a.payouts || DEFAULT_PAYOUTS[a.platform];
+    if (a.promo_id && !edited) { doc.promo_id = a.promo_id; doc.promo = a.promo || null; }
+    doc.model = modelOf(a);
+    if (db) {
+      try { await db.collection("bets").add(doc); }
+      catch (e) { toast(e && e.code === "quota_exceeded" ? "Storage is full. Remove old bets to log more." : "Couldn't save. Try again."); return; }
+      try { await db.collection("alerts").doc(a.id).update({ taken: true }); } catch (e) {}
+      if (doc.promo_id) {
+        try { await db.collection("promos").doc(doc.promo_id).update({ status: "used", used_on: doc.label }); } catch (e) {}
+      }
+    } else {
+      doc.id = "local-" + doc.created;
+      localBets.unshift(doc);
+      bets = localBets.slice();
+      a.taken = true;
+    }
+    editing = null;
+    selected = null;
+    toast("Logged " + doc.label + " · $" + stake + " to return " + money(stake * d) + ". Place it in the app now.");
+    renderAll();
+  }
+
+  async function skip(a) {
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    const passed_at = Date.now();
+    if (db) {
+      try { await db.collection("alerts").doc(a.id).update({ status: "dismissed", passed_at }); }
+      catch (e) { toast("Couldn't pass. Try again."); return; }
+    } else { a.status = "dismissed"; a.passed_at = passed_at; }
+    if (editing && editing.alertId === a.id) editing = null;
+    selected = null;
+    toast("Passed on " + (a.bet || "this pick") + ". It's logged under Passed in My bets and still graded.");
+    renderAll();
+  }
+  async function unpass(a) {
+    if (db) {
+      try { await db.collection("alerts").doc(a.id).update({ status: "open", passed_at: null }); }
+      catch (e) { toast("Couldn't undo. Try again."); return; }
+    } else { a.status = "open"; }
+    renderAll();
+  }
+
+  function currentHero() {
+    const live = liveAlerts();
+    return live.find((x) => x.id === selected) || live[0] || null;
+  }
+
+  $("takeBtn").onclick = () => {
+    const a = currentHero();
+    if (!a) return;
+    if (editing && editing.alertId === a.id) take(a, { edited: true, legs: editing.legs.slice() });
+    else take(a);
+  };
+  $("editBtn").onclick = () => {
+    const a = currentHero();
+    if (!a) return;
+    editing = editing && editing.alertId === a.id ? null : { alertId: a.id, legs: normLegs(a).map((l) => Object.assign({}, l)) };
+    renderHero();
+  };
+  $("skipBtn").onclick = () => { const a = currentHero(); if (a) skip(a); };
+  $("stakeMinus").onclick = () => { const a = currentHero(); if (a) { stakes[a.id] = Math.max(1, stakeFor(a) - 10); renderHero(); } };
+  $("stakePlus").onclick = () => { const a = currentHero(); if (a) { stakes[a.id] = stakeFor(a) + 10; renderHero(); } };
+  $("stakeInput").addEventListener("input", (e) => {
+    const a = currentHero();
+    const v = parseFloat(String(e.target.value).replace(/[^\d.]/g, ""));
+    if (!a || !(v > 0)) return;
+    stakes[a.id] = Math.round(v * 100) / 100;
+    renderHero();
+  });
+  $("stakeInput").addEventListener("blur", () => renderHero());
+  $("stakeInput").addEventListener("keydown", (e) => { if (e.key === "Enter") e.target.blur(); });
+  $("edAdd").onclick = addLeg;
+  $("edName").addEventListener("keydown", (e) => { if (e.key === "Enter") addLeg(); });
+  $("edOdds").addEventListener("keydown", (e) => { if (e.key === "Enter") addLeg(); });
+  document.querySelectorAll("[data-hf]").forEach((t) => (t.onclick = () => { hfilter = t.dataset.hf; selected = null; editing = null; renderAll(); }));
+
+  // ---------- parlay ideas: the open picks on this tab, combined into one ticket per app.
+  // Only picks in different games (same-game legs are priced differently by the apps),
+  // and only combinations that keep an edge.
+  function alertGames(a) {
+    const legs = Array.isArray(a.legs) ? a.legs : [];
+    const g = legs.map((l) => l && l.game).filter(Boolean);
+    return g.length && g.length === legs.length ? g : null;
+  }
+  function parlayIdeas() {
+    const pool = liveAlerts().filter((a) => typeof a.p === "number" && a.p > 0 && alertDecimal(a) > 1 && alertGames(a) && !a.promo_id)
+      .slice(0, 10);
+    const byApp = {};
+    pool.forEach((a) => (byApp[a.platform || "DraftKings"] = byApp[a.platform || "DraftKings"] || []).push(a));
+    const ideas = [];
+    for (const platform in byApp) {
+      const list = byApp[platform];
+      const pickem = isPickem(platform);
+      const tbl = pickem ? (PAYOUTS[platform][list[0].payouts] || PAYOUTS[platform][DEFAULT_PAYOUTS[platform]]) : null;
+      const walk = (start, parts, games) => {
+        if (parts.length >= 2) {
+          const n = parts.reduce((m, a) => m + normLegs(a).length, 0);
+          const d = pickem ? tbl[n] || NaN : parts.reduce((m, a) => m * alertDecimal(a), 1);
+          const p = parts.reduce((m, a) => m * a.p, 1);
+          const best = Math.max(...parts.map((a) => a.p * alertDecimal(a) - 1));
+          // Profitability rules: 2-3 legs (2-3 picks for an entry) with a real chance to cash.
+          if (!isNaN(d) && p * d - 1 > 0 && p * d - 1 > best && n <= 3 && p >= (pickem ? 0.18 : 0.3))
+            ideas.push({ parts: parts.slice(), platform, d, p, ev: p * d - 1, n });
+        }
+        if (parts.length >= 3) return;
+        for (let i = start; i < list.length; i++) {
+          const g = alertGames(list[i]);
+          if (g.some((x) => games.has(x))) continue;
+          if (pickem && list[i].payouts && list[0].payouts && list[i].payouts !== list[0].payouts) continue;
+          parts.push(list[i]); g.forEach((x) => games.add(x));
+          walk(i + 1, parts, games);
+          parts.pop(); g.forEach((x) => games.delete(x));
+        }
+      };
+      walk(0, [], new Set());
+    }
+    // Per app: the best overall, plus the best of a different size, so there's a safer
+    // and a bigger option.
+    ideas.forEach((t) => (t.score = valueScore(t.p, t.d, t.ev)));
+    ideas.sort((x, y) => y.score - x.score);
+    const out = [];
+    Object.keys(byApp).forEach((platform) => {
+      const mine = ideas.filter((t) => t.platform === platform);
+      if (!mine.length) return;
+      out.push(mine[0]);
+      const other = mine.find((t) => t.parts.length !== mine[0].parts.length);
+      if (other) out.push(other);
+    });
+    return out.sort((x, y) => y.score - x.score).slice(0, 4)
+      .sort((x, y) => (x.platform > y.platform ? 1 : x.platform < y.platform ? -1 : x.parts.length - y.parts.length));
+  }
+  function renderIdeas() {
+    const ideas = $("viewSlip").hidden ? [] : parlayIdeas();
+    $("ideas").hidden = !ideas.length;
+    const list = $("ideaList");
+    list.textContent = "";
+    ideas.forEach((t) => {
+      const item = document.createElement("div");
+      item.className = "item open";
+      const top = document.createElement("div");
+      top.className = "item-top";
+      const title = document.createElement("div");
+      title.className = "item-title";
+      const tag = document.createElement("span");
+      tag.className = "tag";
+      tag.textContent = t.platform;
+      const sports = [...new Set(t.parts.map((a) => a.sport))];
+      title.append(tag, document.createTextNode((isPickem(t.platform) ? t.n + "-pick entry" : t.parts.length + "-leg parlay") + (sports.length > 1 ? " · mixed sports" : "")));
+      const amt = document.createElement("div");
+      amt.className = "item-amt pos";
+      amt.textContent = "EV +" + (t.ev * 100).toFixed(1) + "%";
+      top.append(title, amt);
+      const legs = document.createElement("ul");
+      legs.className = "idea-legs";
+      t.parts.forEach((a) => {
+        const li = document.createElement("li");
+        li.textContent = (a.bet || "Pick").replace(/^LIVE /, "") + (typeof a.odds === "number" ? "  " + fmtA(a.odds) : "");
+        const sm = document.createElement("small");
+        sm.textContent = [...new Set(alertGames(a))].join(", ");
+        li.append(sm);
+        legs.append(li);
+      });
+      const meta = document.createElement("div");
+      meta.className = "meta";
+      meta.textContent = [multText(t.d), "$10 pays " + money(10 * t.d), "expected back " + money(10 * t.p * t.d), "EV " + (t.ev >= 0 ? "+" : "−") + money(Math.abs(10 * t.ev)) + " on $10", pct(t.p) + " to hit"].join(" · ");
+      const actions = document.createElement("div");
+      actions.className = "actions";
+      actions.append(btn("Build this", "take", () => {
+        combo.clear(); t.parts.forEach((a) => combo.add(a.id)); comboStake = 10; renderAll();
+        const c = $("comboCard"); if (c && c.scrollIntoView) c.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, "Load this " + t.parts.length + "-leg combination into the combo ticket"));
+      item.append(top, legs, meta, actions);
+      list.append(item);
+    });
+  }
+
+  // ---------- small DOM helpers
+  function btn(text, cls, fn, label) {
+    const b = document.createElement("button");
+    b.className = "act " + (cls || "");
+    b.textContent = text;
+    if (label) b.setAttribute("aria-label", label);
+    b.onclick = fn;
+    return b;
+  }
+  function emptyMsg(list, text) {
+    const e = document.createElement("div");
+    e.className = "empty";
+    e.textContent = text;
+    list.append(e);
+  }
+
+  // ---------- combo ticket: several picks combined into one bet
+  const combo = new Set();
+  let comboStake = 10;
+  function comboAlerts() {
+    const open = new Set(liveAlertsAllTabs().map((a) => a.id));
+    [...combo].forEach((id) => { if (!open.has(id)) combo.delete(id); });   // taken, passed or stale picks drop out
+    return [...combo].map((id) => alertsAll.find((a) => a.id === id)).filter(Boolean);
+  }
+  // Open alerts across every model/platform tab, so a combo can mix Slip and Royal Flush picks.
+  function liveAlertsAllTabs() {
+    return alertsAll.filter((a) => a.status !== "dismissed" && a.status !== "stale" && !graded(a) && !isTaken(a) && !expired(a));
+  }
+  function toggleCombo(a) {
+    if (combo.has(a.id)) combo.delete(a.id);
+    else {
+      const cur = comboAlerts();
+      if (cur.length && (cur[0].platform || "DraftKings") !== (a.platform || "DraftKings")) {
+        toast("A combo has to be on one app. This pick is on " + (a.platform || "DraftKings") + ", the combo is on " + (cur[0].platform || "DraftKings") + ".");
+        return;
+      }
+      combo.add(a.id);
+      toast("Added to your combo ticket below.");
+    }
+    renderAll();
+  }
+  function comboTicket() {
+    const parts = comboAlerts();
+    if (!parts.length) return null;
+    const platform = parts[0].platform || "DraftKings";
+    const legs = [];
+    parts.forEach((a) => normLegs(a).forEach((l, i) => legs.push(Object.assign({}, l, {
+      game: (Array.isArray(a.legs) && a.legs[i] && a.legs[i].game) || null, from: a.id }))));
+    const pickem = isPickem(platform);
+    const payouts = pickem ? (parts[0].payouts || DEFAULT_PAYOUTS[platform]) : null;
+    let d = NaN, why = null;
+    if (pickem) {
+      const tbl = PAYOUTS[platform][payouts] || PAYOUTS[platform][DEFAULT_PAYOUTS[platform]];
+      d = tbl[legs.length] || NaN;
+      if (isNaN(d)) why = platform + " entries take " + Object.keys(tbl)[0] + " to " + Object.keys(tbl).slice(-1)[0] + " picks; this combo has " + legs.length + ".";
+    } else {
+      d = parts.reduce((m, a) => m * alertDecimal(a), 1);
+    }
+    // Hit chance: the parts are separate alerts, so treat them as independent; same-game
+    // overlaps are flagged because the app prices those differently.
+    const pAll = parts.every((a) => typeof a.p === "number") ? parts.reduce((m, a) => m * a.p, 1) : null;
+    const games = legs.map((l) => l.game).filter(Boolean);
+    const sameGame = games.length !== new Set(games).size;
+    const names = legs.map((l) => String(l.name || "").toLowerCase());
+    const dupe = names.length !== new Set(names).size;
+    return { parts, legs, platform, pickem, payouts, d, pAll, why, sameGame, dupe };
+  }
+  function renderCombo() {
+    const t = comboTicket();
+    $("comboCard").hidden = !t || $("viewSlip").hidden;
+    $("comboHeroBtn").textContent = (() => { const a = currentHero(); return a && combo.has(a.id) ? "✓ In combo" : "Combine"; })();
+    if (!t) return;
+    $("comboSub").textContent = t.parts.length + (t.parts.length === 1 ? " pick" : " picks") + " · " + t.platform +
+      (t.parts.length === 1 ? " · add another with Combine" : "");
+    const ul = $("comboLegs");
+    ul.textContent = "";
+    t.legs.forEach((l) => {
+      const li = document.createElement("li");
+      const left = document.createElement("div");
+      left.textContent = l.name + (typeof l.odds === "number" ? "  " + fmtA(l.odds) : "");
+      if (l.game) { const sm = document.createElement("small"); sm.textContent = l.game; left.append(sm); }
+      const rm = document.createElement("button");
+      rm.textContent = "Remove";
+      rm.setAttribute("aria-label", "Remove " + l.name + " from the combo");
+      rm.onclick = () => { combo.delete(l.from); renderAll(); };
+      li.append(left, rm);
+      ul.append(li);
+    });
+    const warns = [];
+    if (t.why) warns.push(t.why);
+    if (t.dupe) warns.push("The same pick appears twice; remove one.");
+    if (t.sameGame && !t.pickem) warns.push("Two legs are from the same game. DraftKings prices that as a same-game parlay, so the real payout will differ from the multiplier here; check it in the app.");
+    if (t.sameGame && t.pickem) warns.push("Two picks are from the same game; the hit chance shown assumes they're unrelated.");
+    const st = comboStake;
+    const ev = t.pAll != null && !isNaN(t.d) ? t.pAll * t.d - 1 : null;
+    if (ev != null && ev < 0) warns.push("This combo has no edge: the extra legs cost more than they add. Each pick on its own is the better bet.");
+    $("comboWarn").hidden = !warns.length;
+    $("comboWarn").textContent = warns.join(" ");
+    $("cMult").textContent = isNaN(t.d) ? "—" : multText(t.d);
+    $("cPays").textContent = isNaN(t.d) ? "—" : money(st * t.d);
+    $("cProfit").textContent = isNaN(t.d) ? "" : "profit " + money(st * (t.d - 1));
+    $("cHit").textContent = t.pAll == null ? "—" : pct(t.pAll);
+    $("cEv").textContent = ev == null ? "" : "edge " + (ev >= 0 ? "+" : "") + (ev * 100).toFixed(1) + "%";
+    if (document.activeElement !== $("cStake")) $("cStake").value = fmtStake(st);
+    $("cTake").disabled = isNaN(t.d) || t.dupe || t.parts.length < 2;
+  }
+  async function takeCombo() {
+    const t = comboTicket();
+    if (!t || isNaN(t.d) || t.parts.length < 2) return;
+    const models = [...new Set(t.parts.map(modelOf))];
+    const doc = {
+      created: Date.now(), alert_ids: t.parts.map((a) => a.id), combo: true, edited: false,
+      kind: t.pickem ? t.platform.toLowerCase() : "parlay", platform: t.platform,
+      sport: [...new Set(t.parts.map((a) => a.sport))].length === 1 ? t.parts[0].sport : "multi",
+      label: t.legs.map((l) => l.name).join(" + "), legs: t.legs.map((l) => ({ name: l.name, odds: l.odds, game: l.game })),
+      stake: comboStake, decimal: t.d, price: priceText(t.platform, t.d, t.legs.length), p: t.pAll,
+      status: "open", model: models.length === 1 ? models[0] : models.join("+"),
+    };
+    if (t.pickem) doc.payouts = t.payouts;
+    if (db) {
+      try { await db.collection("bets").add(doc); }
+      catch (e) { toast("Couldn't save. Try again."); return; }
+      for (const a of t.parts) { try { await db.collection("alerts").doc(a.id).update({ taken: true }); } catch (e) {} }
+    } else {
+      doc.id = "local-" + doc.created; localBets.unshift(doc); bets = localBets.slice();
+      t.parts.forEach((a) => (a.taken = true));
+    }
+    combo.clear();
+    toast("Logged combo · $" + fmtStake(doc.stake) + " to return " + money(doc.stake * doc.decimal) + ". Build it in " + t.platform + " now.");
+    renderAll();
+  }
+  $("comboHeroBtn").onclick = () => { const a = currentHero(); if (a) toggleCombo(a); };
+  $("cTake").onclick = takeCombo;
+  $("cClear").onclick = () => { combo.clear(); renderAll(); };
+  $("cMinus").onclick = () => { comboStake = Math.max(1, comboStake - 10); renderCombo(); };
+  $("cPlus").onclick = () => { comboStake = comboStake + 10; renderCombo(); };
+  $("cStake").addEventListener("input", (e) => {
+    const v = parseFloat(String(e.target.value).replace(/[^\d.]/g, ""));
+    if (v > 0) { comboStake = Math.round(v * 100) / 100; renderCombo(); }
+  });
+  $("cStake").addEventListener("blur", () => renderCombo());
+
+  // ---------- other alerts
+  function renderMore() {
+    const list = $("alertList");
+    list.textContent = "";
+    const live = liveAlerts();
+    const hero = live.find((x) => x.id === selected) || live[0];
+    const rest = live.filter((a) => a !== hero);
+    if (!rest.length) { emptyMsg(list, live.length ? "That's the only open alert." : "No open alerts. They show up here after each scan."); return; }
+    rest.forEach((a) => {
+      const item = document.createElement("div");
+      item.className = "item open";
+      const top = document.createElement("div");
+      top.className = "item-top";
+      const title = document.createElement("div");
+      title.className = "item-title";
+      const tag = document.createElement("span");
+      tag.className = "tag";
+      tag.textContent = a.platform || "Bet";
+      title.append(tag, document.createTextNode(a.bet || "Alert"));
+      const amt = document.createElement("div");
+      amt.className = "item-amt pos";
+      amt.textContent = typeof a.ev === "number" ? "EV +" + (a.ev * 100).toFixed(1) + "%" : "";
+      top.append(title, amt);
+      const meta = document.createElement("div");
+      meta.className = "meta";
+      const d = alertDecimal(a);
+      const st = stakeFor(a);
+      const bits = [isNaN(d) || isPickem(a.platform) ? priceText(a.platform, d, normLegs(a).length) : multText(d) + " (" + priceText(a.platform, d, normLegs(a).length) + ")",
+        "$" + fmtStake(st) + " pays " + (isNaN(d) ? "—" : money(st * d))];
+      if (typeof a.p === "number" && !isNaN(d)) bits.push("expected back " + money(st * a.p * d));
+      if (typeof a.ev === "number") bits.push("EV " + (a.ev >= 0 ? "+" : "−") + money(Math.abs(st * a.ev)) + " on $" + fmtStake(st) + " (" + (a.ev >= 0 ? "+" : "−") + Math.abs(a.ev * 100).toFixed(1) + "%)");
+      if (typeof a.p === "number") bits.push(pct(a.p) + " to hit");
+      const sharpB = sharpText(a);
+      if (sharpB) bits.push(sharpB);
+      if (a.start) bits.push(a.start);
+      meta.textContent = bits.join(" · ");
+      const actions = document.createElement("div");
+      actions.className = "actions";
+      actions.append(
+        btn("Take $" + stakeFor(a), "take", () => take(a), "Take " + (a.bet || "alert")),
+        btn("Pass", "pass", () => skip(a), "Pass on " + (a.bet || "alert")),
+        btn(combo.has(a.id) ? "✓ In combo" : "Combine", combo.has(a.id) ? "combo-on" : "", () => toggleCombo(a),
+          (combo.has(a.id) ? "Remove from combo: " : "Add to combo: ") + (a.bet || "alert")),
+        btn("Open", "quiet", () => { selected = a.id; editing = null; renderAll(); window.scrollTo({ top: 0, behavior: "smooth" }); }));
+      const ls = normLegs(a);
+      if (ls.length > 1) {
+        const ul = document.createElement("ul");
+        ul.className = "idea-legs";
+        ls.forEach((l) => {
+          const li = document.createElement("li");
+          li.textContent = String(l.name).replace(/^LIVE /, "") + (typeof l.odds === "number" ? "  " + fmtA(l.odds) : "");
+          if (l.game) { const sm = document.createElement("small"); sm.textContent = l.game; li.append(sm); }
+          ul.append(li);
+        });
+        item.append(top, ul, meta, actions);
+      } else item.append(top, meta, actions);
+      list.append(item);
+    });
+  }
+
+  // ---------- my bets
+  function alertFor(b) { return b.alert_id ? alertsAll.find((a) => a.id === b.alert_id) : null; }
+  function statusOf(b) {
+    if (b.status && b.status !== "open") return b.status;
+    if (Array.isArray(b.alert_ids) && b.alert_ids.length) {
+      // A combo: lost if any part lost, won when every part is graded and none lost
+      // (void parts drop out); push only if every part voided or pushed.
+      const parts = b.alert_ids.map((id) => alertsAll.find((x) => x.id === id));
+      if (parts.some((x) => !x || !graded(x))) return parts.some((x) => x && x.result === "lost") ? "lost" : "open";
+      if (parts.some((x) => x.result === "lost")) return "lost";
+      return parts.some((x) => x.result === "won") ? "won" : "push";
+    }
+    const a = alertFor(b);
+    if (!b.edited && a && graded(a)) return a.result === "void" ? "push" : a.result;
+    return "open";
+  }
+  function profit(b) {
+    const s = statusOf(b);
+    const a = alertFor(b);
+    if (!b.edited && (!b.status || b.status === "open") && a && typeof a.payout_mult === "number" && graded(a)) {
+      return b.stake * (a.payout_mult - 1);
+    }
+    if (s === "won") return b.stake * (comboWonDecimal(b) - 1);
+    if (s === "lost") return -b.stake;
+    return 0;
+  }
+  // A combo or fused bet graded by the scan where some parts voided or pushed pays less:
+  // DraftKings drops those legs from the parlay; the pick'em apps pay the smaller entry.
+  function comboWonDecimal(b) {
+    if (b.edited || (b.status && b.status !== "open") || !Array.isArray(b.alert_ids) || b.alert_ids.length < 2) return b.decimal;
+    const parts = b.alert_ids.map((id) => alertsAll.find((x) => x.id === id)).filter(Boolean);
+    const dead = parts.filter((x) => x.result === "void" || x.result === "push");
+    if (!dead.length) return b.decimal;
+    if (isPickem(b.platform)) {
+      const tbl = PAYOUTS[b.platform][b.payouts] || PAYOUTS[b.platform][DEFAULT_PAYOUTS[b.platform]];
+      const n = (Array.isArray(b.legs) ? b.legs.length : parts.length) - dead.reduce((m, x) => m + Math.max(1, normLegs(x).length), 0);
+      return tbl[n] || 1;
+    }
+    const cut = dead.reduce((m, x) => m * (alertDecimal(x) || 1), 1);
+    return cut > 0 ? Math.max(1, b.decimal / cut) : b.decimal;
+  }
+  async function setStatus(b, status) {
+    if (db) {
+      try { await db.collection("bets").doc(b.id).update({ status, settled: status === "open" ? null : Date.now() }); }
+      catch (e) { toast("Couldn't update. Try again."); }
+    } else { b.status = status; renderAll(); }
+  }
+  async function removeBet(b) {
+    // A removed bet no longer counts as taken in the Track Record, unless another bet still holds that pick.
+    const ids = Array.isArray(b.alert_ids) ? b.alert_ids : b.alert_id ? [b.alert_id] : [];
+    const held = (id) => bets.some((x) => x.id !== b.id && (x.alert_id === id || (Array.isArray(x.alert_ids) && x.alert_ids.includes(id))));
+    const free = ids.filter((id) => !held(id));
+    if (db) {
+      try { await db.collection("bets").doc(b.id).delete(); } catch (e) { toast("Couldn't remove. Try again."); return; }
+      for (const id of free) { try { await db.collection("alerts").doc(id).update({ taken: false }); } catch (e) {} }
+    } else {
+      free.forEach((id) => { const a = alertsAll.find((x) => x.id === id); if (a) a.taken = false; });
+      localBets = localBets.filter((x) => x.id !== b.id); bets = localBets.slice(); renderAll();
+    }
+  }
+
+  // ---------- fuse: open bets already logged, merged into one bet
+  const fuse = new Set();
+  let fuseStake = null, fuseTouched = false;
+  function fuseBets() {
+    const open = new Set(bets.filter((b) => statusOf(b) === "open").map((b) => b.id));
+    [...fuse].forEach((id) => { if (!open.has(id)) fuse.delete(id); });
+    return bets.filter((b) => fuse.has(b.id));
+  }
+  function toggleFuse(b) {
+    if (fuse.has(b.id)) fuse.delete(b.id);
+    else {
+      const first = fuseBets()[0];
+      if (first && (first.platform || "DraftKings") !== (b.platform || "DraftKings")) {
+        toast("Fusing works within one app. This is " + (b.platform || "DraftKings") + "; the others are " + (first.platform || "DraftKings") + ".");
+        return;
+      }
+      fuse.add(b.id);
+    }
+    renderBets();
+  }
+  function betLegs(b) {
+    // Older bets didn't save each leg's game; borrow it from the scan pick so same-game legs get flagged.
+    const src = [];
+    (b.alert_ids || (b.alert_id ? [b.alert_id] : [])).forEach((id) => {
+      const a = alertsAll.find((x) => x.id === id);
+      if (a) normLegs(a).forEach((l) => src.push(l));
+    });
+    const gameOf = (name, i) => { const m = src.find((l) => l.name === name) || src[i]; return (m && m.game) || null; };
+    const legs = Array.isArray(b.legs) && b.legs.length ? b.legs.map((l) => (typeof l === "string" ? { name: l } : l)) : [{ name: b.label, odds: null }];
+    return legs.map((l, i) => Object.assign({}, l, { game: l.game || gameOf(l.name, i) }));
+  }
+  function fuseTicket() {
+    const parts = fuseBets();
+    if (!parts.length) return null;
+    const platform = parts[0].platform || "DraftKings";
+    const pickem = isPickem(platform);
+    const legs = [];
+    parts.forEach((b) => betLegs(b).forEach((l) => legs.push(Object.assign({}, l, { from: b.id }))));
+    const payouts = pickem ? (parts[0].payouts || DEFAULT_PAYOUTS[platform]) : null;
+    let d = NaN, why = null;
+    if (pickem) {
+      const tbl = PAYOUTS[platform][payouts] || PAYOUTS[platform][DEFAULT_PAYOUTS[platform]];
+      d = tbl[legs.length] || NaN;
+      if (isNaN(d)) why = platform + " entries take " + Object.keys(tbl)[0] + " to " + Object.keys(tbl).slice(-1)[0] + " picks; this has " + legs.length + ".";
+    } else d = parts.reduce((m, b) => m * (b.decimal || NaN), 1);
+    const pAll = parts.every((b) => typeof b.p === "number") ? parts.reduce((m, b) => m * b.p, 1) : null;
+    const games = legs.map((l) => l.game).filter(Boolean);
+    const sameGame = games.length !== new Set(games).size;
+    const names = legs.map((l) => String(l.name || "").toLowerCase());
+    const dupe = names.length !== new Set(names).size;
+    // Auto-grading carries over only if every part is tied to scan picks and none was hand-edited.
+    const ids = [];
+    const linked = parts.every((b) => !b.edited && (b.alert_id || (Array.isArray(b.alert_ids) && b.alert_ids.length)));
+    if (linked) parts.forEach((b) => (b.alert_ids || [b.alert_id]).forEach((id) => { if (!ids.includes(id)) ids.push(id); }));
+    const promo = parts.some((b) => b.promo);
+    return { parts, legs, platform, pickem, payouts, d, pAll, why, sameGame, dupe, ids, linked, promo };
+  }
+  function renderFuse() {
+    const t = fuseTicket();
+    $("fuseCard").hidden = !t;
+    if (!t) { fuseStake = null; fuseTouched = false; return; }
+    if (!fuseTouched) fuseStake = Math.max(...t.parts.map((b) => b.stake || 10));
+    $("fuseSub").textContent = t.parts.length + (t.parts.length === 1 ? " bet" : " bets") + " · " + t.platform +
+      (t.parts.length === 1 ? " · tap Fuse on another open bet" : "");
+    const ul = $("fuseLegs");
+    ul.textContent = "";
+    t.legs.forEach((l) => {
+      const li = document.createElement("li");
+      const left = document.createElement("div");
+      left.textContent = l.name + (typeof l.odds === "number" ? "  " + fmtA(l.odds) : "");
+      if (l.game) { const sm = document.createElement("small"); sm.textContent = l.game; left.append(sm); }
+      const rm = document.createElement("button");
+      rm.textContent = "Remove";
+      rm.setAttribute("aria-label", "Take " + l.name + " out of the fused bet");
+      rm.onclick = () => { fuse.delete(l.from); renderBets(); };
+      li.append(left, rm);
+      ul.append(li);
+    });
+    const warns = [];
+    if (t.why) warns.push(t.why);
+    if (t.dupe) warns.push("The same pick appears twice; take one out.");
+    if (t.sameGame && !t.pickem) warns.push("Two legs are from the same game, so DraftKings will price this as a same-game parlay and the payout will differ; check it in the app.");
+    if (t.sameGame && t.pickem) warns.push("Two picks are from the same game; the hit chance assumes they're unrelated.");
+    if (t.promo) warns.push("A promo was used on one of these bets; it may not carry over to the fused bet.");
+    if (t.parts.length > 1) warns.push("Cancel the separate bets in " + t.platform + " (if you already placed them) and place this as one " + (t.pickem ? "entry" : "parlay") + ". Fusing replaces them here.");
+    if (!t.linked && t.parts.length > 1) warns.push("One of these was edited or logged by hand, so you'll grade the fused bet yourself.");
+    const ev = t.pAll != null && !isNaN(t.d) ? t.pAll * t.d - 1 : null;
+    if (ev != null && ev < 0) warns.push("Fused, this has no edge: the extra legs cost more than they add.");
+    $("fuseWarn").hidden = !warns.length;
+    $("fuseWarn").textContent = warns.join(" ");
+    const st = fuseStake;
+    $("fMult").textContent = isNaN(t.d) ? "—" : multText(t.d);
+    $("fPays").textContent = isNaN(t.d) ? "—" : money(st * t.d);
+    $("fProfit").textContent = isNaN(t.d) ? "" : "profit " + money(st * (t.d - 1));
+    $("fHit").textContent = t.pAll == null ? "—" : pct(t.pAll);
+    $("fEv").textContent = ev == null ? "" : "edge " + (ev >= 0 ? "+" : "") + (ev * 100).toFixed(1) + "%";
+    if (document.activeElement !== $("fStake")) $("fStake").value = fmtStake(st);
+    $("fGo").disabled = isNaN(t.d) || t.dupe || t.parts.length < 2;
+    $("fGo").textContent = t.parts.length < 2 ? "Pick 2 or more" : "Fuse " + t.parts.length + " bets";
+  }
+  async function doFuse() {
+    const t = fuseTicket();
+    if (!t || isNaN(t.d) || t.dupe || t.parts.length < 2) return;
+    const models = [...new Set(t.parts.map((b) => b.model || "core"))];
+    const sports = [...new Set(t.parts.map((b) => b.sport))];
+    const doc = {
+      created: Date.now(), combo: true, fused: true, edited: !t.linked,
+      kind: t.pickem ? t.platform.toLowerCase() : "parlay", platform: t.platform,
+      sport: sports.length === 1 ? sports[0] : "multi",
+      label: t.legs.map((l) => l.name).join(" + "),
+      legs: t.legs.map((l) => ({ name: l.name, odds: typeof l.odds === "number" ? l.odds : null, game: l.game || null })),
+      stake: fuseStake, decimal: t.d, price: priceText(t.platform, t.d, t.legs.length), p: t.pAll,
+      status: "open", model: models.length === 1 ? models[0] : models.join("+"),
+      fused_from: t.parts.map((b) => { const o = Object.assign({}, b); delete o.id; return { label: b.label, stake: b.stake, decimal: b.decimal, created: b.created, doc: o }; }),
+    };
+    if (t.linked) doc.alert_ids = t.ids;
+    if (t.pickem) doc.payouts = t.payouts;
+    if (db) {
+      try { await db.collection("bets").add(doc); }
+      catch (e) { toast("Couldn't save. Try again."); return; }
+      for (const b of t.parts) { try { await db.collection("bets").doc(b.id).delete(); } catch (e) {} }
+    } else {
+      doc.id = "local-" + doc.created;
+      const gone = new Set(t.parts.map((b) => b.id));
+      localBets = [doc].concat(localBets.filter((x) => !gone.has(x.id))); bets = localBets.slice();
+    }
+    fuse.clear(); fuseStake = null;
+    toast("Fused into one bet · $" + fmtStake(doc.stake) + " to return " + money(doc.stake * doc.decimal) + ".");
+    renderAll();
+  }
+  // Split a fused bet back into the bets it was made from.
+  function unfusedDocs(b) {
+    const ids = Array.isArray(b.alert_ids) ? b.alert_ids.slice() : [];
+    return (b.fused_from || []).map((f, i) => {
+      if (f.doc) return Object.assign({}, f.doc);
+      // Bets fused before full copies were kept: rebuild from the scan pick it came from.
+      const a = alertsAll.find((x) => x.id && ids.includes(x.id) && x.bet === f.label) || alertsAll.find((x) => x.id === ids[i]);
+      const d = typeof f.decimal === "number" ? f.decimal : a ? alertDecimal(a) : NaN;
+      const legs = a ? normLegs(a) : [{ name: f.label, odds: null, game: null }];
+      const doc = {
+        created: f.created || b.created, alert_id: a ? a.id : null, edited: !a,
+        kind: isPickem(b.platform) ? b.platform.toLowerCase() : legs.length > 1 ? "parlay" : "single",
+        platform: b.platform || "DraftKings", sport: (a && a.sport) || b.sport || null,
+        label: f.label, legs, stake: f.stake || 10, decimal: d, price: priceText(b.platform, d, legs.length),
+        p: a && typeof a.p === "number" ? a.p : null, status: "open", model: a ? modelOf(a) : b.model || "core",
+      };
+      if (isPickem(b.platform)) doc.payouts = (a && a.payouts) || b.payouts || DEFAULT_PAYOUTS[b.platform];
+      return doc;
+    });
+  }
+  async function unfuse(b) {
+    const docs = unfusedDocs(b);
+    if (!docs.length) { toast("This bet has no record of what it was fused from."); return; }
+    if (db) {
+      for (const d of docs) {
+        try { await db.collection("bets").add(d); }
+        catch (e) { toast("Couldn't split it. Try again."); return; }
+      }
+      try { await db.collection("bets").doc(b.id).delete(); } catch (e) { toast("Split, but couldn't remove the fused bet. Remove it by hand."); }
+    } else {
+      const back = docs.map((d, i) => Object.assign(d, { id: "local-" + (d.created || Date.now()) + "-" + i }));
+      localBets = back.concat(localBets.filter((x) => x.id !== b.id)); bets = localBets.slice(); renderAll();
+    }
+    toast("Unfused back into " + docs.length + " bets.");
+  }
+  $("fMinus").onclick = () => { fuseTouched = true; fuseStake = Math.max(1, (fuseStake || 10) - 10); renderFuse(); };
+  $("fPlus").onclick = () => { fuseTouched = true; fuseStake = (fuseStake || 10) + 10; renderFuse(); };
+  $("fStake").oninput = () => { const v = parseFloat($("fStake").value); if (v > 0) { fuseTouched = true; fuseStake = Math.round(v * 100) / 100; renderFuse(); } };
+  $("fGo").onclick = doFuse;
+  $("fClear").onclick = () => { fuse.clear(); renderBets(); };
+
+  const passedAlerts = () => alertsAll.filter((a) => a.status === "dismissed" && !isTaken(a));
+
+  function betItem(b) {
+    const st = statusOf(b);
+    const auto = st !== "open" && (!b.status || b.status === "open");
+    const item = document.createElement("div");
+    item.className = "item " + st;
+    const top = document.createElement("div");
+    top.className = "item-top";
+    const title = document.createElement("div");
+    title.className = "item-title";
+    const tag = document.createElement("span");
+    tag.className = "tag take";
+    tag.textContent = b.fused ? "Fused" : b.combo ? "Combo" : "Taken";
+    title.append(tag);
+    { const t2 = modelTag(b); if (t2) title.append(t2); }
+    title.append(document.createTextNode(b.label));
+    const amt = document.createElement("div");
+    amt.className = "item-amt";
+    if (st === "open") amt.textContent = "$" + b.stake + " → " + money(b.stake * b.decimal);
+    else {
+      const p = profit(b);
+      amt.textContent = (p > 0 ? "+" : "") + money(p);
+      if (p) amt.classList.add(p > 0 ? "pos" : "neg");
+    }
+    top.append(title, amt);
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    const when = new Date(b.created).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    meta.textContent = [b.platform || "", b.price, b.decimal ? multText(b.decimal) : "", when, b.edited ? "edited" : "scan pick", b.promo ? "used " + b.promo : "", auto ? "graded by scan" : ""].filter(Boolean).join(" · ");
+    const actions = document.createElement("div");
+    actions.className = "actions";
+    if (st === "open") {
+      actions.append(
+        btn("Won", "win", () => setStatus(b, "won"), "Mark " + b.label + " won"),
+        btn("Lost", "loss", () => setStatus(b, "lost"), "Mark " + b.label + " lost"),
+        btn("Push", "", () => setStatus(b, "push"), "Mark " + b.label + " push or void"));
+      if (b.fused && Array.isArray(b.fused_from) && b.fused_from.length) {
+        const ub = btn("Unfuse", "", () => {
+          if (ub.dataset.armed) { unfuse(b); return; }
+          ub.dataset.armed = "1"; ub.textContent = "Tap again to unfuse";
+          setTimeout(() => { if (ub.isConnected) { delete ub.dataset.armed; ub.textContent = "Unfuse"; } }, 3000);
+        }, "Split " + b.label + " back into separate bets");
+        actions.append(ub);
+      }
+      const fb = btn(fuse.has(b.id) ? "✓ Fusing" : "Fuse", fuse.has(b.id) ? "combo-on" : "", () => toggleFuse(b),
+        (fuse.has(b.id) ? "Take " : "Add ") + b.label + (fuse.has(b.id) ? " out of" : " to") + " the fused bet");
+      actions.append(fb);
+    } else if (!auto) {
+      actions.append(btn("Reopen", "quiet", () => setStatus(b, "open")));
+    }
+    const rm = btn("Remove", "quiet", () => {
+      if (rm.dataset.armed) { removeBet(b); return; }
+      rm.dataset.armed = "1";
+      rm.textContent = "Tap again to remove";
+      setTimeout(() => { if (rm.isConnected) { delete rm.dataset.armed; rm.textContent = "Remove"; } }, 3000);
+    });
+    actions.append(rm);
+    // Tap the bet to see every leg you took, with each leg's game and result when known.
+    const legs = betLegs(b);
+    const open = openBets.has(b.id);
+    const tog = document.createElement("button");
+    tog.className = "legs-toggle";
+    tog.setAttribute("aria-expanded", String(open));
+    tog.textContent = (open ? "Hide " : "Show ") + (legs.length === 1 ? "the leg" : "all " + legs.length + " legs") + (open ? " ▴" : " ▾");
+    const flip = () => { if (openBets.has(b.id)) openBets.delete(b.id); else openBets.add(b.id); renderBets(); };
+    tog.onclick = flip;
+    top.style.cursor = "pointer";
+    top.onclick = flip;
+    item.append(top, meta, tog);
+    if (open) {
+      const ol = document.createElement("ol");
+      ol.className = "bet-legs";
+      legs.forEach((l, i) => {
+        const li = document.createElement("li");
+        const nm = document.createElement("b");
+        nm.textContent = String(l.name || "Leg " + (i + 1)).replace(/^LIVE /, "");
+        li.append(nm);
+        if (typeof l.odds === "number") { const o = document.createElement("span"); o.className = "odds"; o.textContent = fmtA(l.odds); li.append(o); }
+        const r = legResult(b, l);
+        if (r) { const t = document.createElement("span"); t.className = "leg-res " + r; t.textContent = r === "void" ? "Void" : r.charAt(0).toUpperCase() + r.slice(1); li.append(t); }
+        if (l.game) { const sm = document.createElement("small"); sm.textContent = l.game; li.append(sm); }
+        ol.append(li);
+      });
+      const info = document.createElement("div");
+      info.className = "bet-legs-meta";
+      info.textContent = [b.platform || "DraftKings",
+        isPickem(b.platform) ? legs.length + "-pick " + (b.payouts || "") + " entry" : legs.length > 1 ? legs.length + "-leg parlay" : "single",
+        "$" + fmtStake(b.stake) + " at " + (b.price || multText(b.decimal)),
+        typeof b.p === "number" ? pct(b.p) + " to hit when taken" : ""].filter(Boolean).join(" · ");
+      item.append(ol, info);
+    }
+    item.append(actions);
+    return item;
+  }
+  const openBets = new Set();
+  // A leg's own result, when the scan graded it on its own (combos and fused bets are
+  // built from separate picks; a single pick's legs share that pick's result).
+  function legResult(b, l) {
+    const ids = Array.isArray(b.alert_ids) ? b.alert_ids : b.alert_id ? [b.alert_id] : [];
+    const parts = ids.map((id) => alertsAll.find((x) => x.id === id)).filter(Boolean);
+    const a = parts.find((x) => normLegs(x).some((m) => m.name === l.name)) || (parts.length === 1 && normLegs(parts[0]).length === 1 ? parts[0] : null);
+    if (a && graded(a)) return a.result === "push" ? "push" : a.result;
+    return null;
+  }
+
+  function passItem(a) {
+    const item = document.createElement("div");
+    item.className = "item passed";
+    const top = document.createElement("div");
+    top.className = "item-top";
+    const title = document.createElement("div");
+    title.className = "item-title";
+    const tag = document.createElement("span");
+    tag.className = "tag pass";
+    tag.textContent = "Passed";
+    title.append(tag);
+    { const t2 = modelTag(a); if (t2) title.append(t2); }
+    title.append(document.createTextNode(a.bet || "Pick"));
+    const amt = document.createElement("div");
+    amt.className = "item-amt";
+    if (graded(a)) {
+      const pl = paperPL(a);
+      amt.textContent = pl > 0 ? "Would've won +" + money(pl) : pl < 0 ? "Dodged " + money(-pl) + " loss" : "Push";
+      if (pl) amt.classList.add(pl > 0 ? "neg" : "pos");
+    } else {
+      amt.textContent = "Pending";
+    }
+    top.append(title, amt);
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    const d = alertDecimal(a);
+    const when = new Date(a.passed_at || a.created).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    meta.textContent = [a.platform || "", priceText(a.platform, d, normLegs(a).length), "passed " + when, "results at $10"].filter(Boolean).join(" · ");
+    item.append(top, meta);
+    if (!graded(a)) {
+      const actions = document.createElement("div");
+      actions.className = "actions";
+      actions.append(btn("Take it instead", "take", () => take(a)), btn("Undo pass", "quiet", () => unpass(a)));
+      item.append(actions);
+    }
+    return item;
+  }
+
+  function renderBets() {
+    renderFuse();
+    const list = $("betList");
+    list.textContent = "";
+    const taken = bets.map((b) => ({ t: b.created, el: () => betItem(b), open: statusOf(b) === "open" }));
+    const passed = passedAlerts().map((a) => ({ t: a.passed_at || a.created, el: () => passItem(a) }));
+    let rows;
+    if (betFilter === "open") rows = taken.filter((r) => r.open);
+    else if (betFilter === "taken") rows = taken;
+    else if (betFilter === "passed") rows = passed;
+    else rows = taken.concat(passed);
+    rows.sort((x, y) => y.t - x.t);
+    if (!rows.length) {
+      emptyMsg(list, {
+        open: bets.length ? "No open bets. Your settled ones are under Taken." : "No bets yet. Tap the green Take button on a pick to log one.",
+        taken: "Nothing taken yet. Tap the green Take button on a pick to log one.",
+        passed: "Nothing passed yet. Picks you pass on with the red button land here and still get graded.",
+        all: "No bets yet. Every Take and Pass shows up here.",
+      }[betFilter]);
+    }
+    rows.forEach((r) => list.append(r.el()));
+
+    const settled = bets.filter((b) => statusOf(b) !== "open");
+    const w = settled.filter((b) => statusOf(b) === "won").length;
+    const l = settled.filter((b) => statusOf(b) === "lost").length;
+    const staked = settled.filter((b) => statusOf(b) !== "push").reduce((s, b) => s + b.stake, 0);
+    const net = settled.reduce((s, b) => s + profit(b), 0);
+    $("sumRecord").textContent = w + "-" + l + "-" + (settled.length - w - l);
+    $("sumStaked").textContent = "$" + staked;
+    $("sumNet").textContent = (net > 0 ? "+" : "") + money(net);
+    $("sumRoi").textContent = staked ? (net >= 0 ? "+" : "−") + Math.abs((net / staked) * 100).toFixed(1) + "%" : "—";
+    const open = bets.filter((b) => statusOf(b) === "open");
+    const passedGraded = passedAlerts().filter(graded);
+    const missed = passedGraded.reduce((s, a) => s + paperPL(a), 0);
+    $("tallyN").textContent = "#" + bets.length + " taken · " + passedAlerts().length + " passed";
+    $("tallyMsg").textContent = bets.length || passedGraded.length
+      ? (open.length ? open.length + " open · $" + open.reduce((s, b) => s + b.stake, 0) + " at risk · " : "") +
+        "Net " + (net > 0 ? "+" : "") + money(net) +
+        (passedGraded.length ? " · Passes " + (missed > 0 ? "cost you " + money(missed) : "saved you " + money(-missed)) : "")
+      : "No bets taken yet";
+  }
+  document.querySelectorAll("[data-filter]").forEach((b) => (b.onclick = () => {
+    betFilter = b.dataset.filter;
+    document.querySelectorAll("[data-filter]").forEach((x) => x.classList.toggle("on", x === b));
+    renderBets();
+  }));
+
+  // ---------- track record
+  function paperPL(a) {
+    if (graded(a) && a.result !== "void" && typeof a.payout_mult === "number") return PAPER * (a.payout_mult - 1);
+    const d = alertDecimal(a);
+    if (a.result === "won") return isNaN(d) ? 0 : PAPER * (d - 1);
+    if (a.result === "lost") return -PAPER;
+    return 0;
+  }
+  const oddsText = (a) => (typeof a.odds === "number" ? fmtA(a.odds) : String(a.odds || "—"));
+
+  // Every alert counts at a flat $10, wins and losses alike. (An earlier version dropped a
+  // lost parlay when one of its legs had also lost as a single pick; that only ever removed
+  // losses, never wins, so it made the record look better than it was. It's off now; the
+  // leg matching below is kept for the CSV note only.)
+  const LEG_WORDS = { live: "", more: "over", higher: "over", less: "under", lower: "under", pts: "points", point: "points",
+    reb: "rebounds", rebound: "rebounds", ast: "assists", assist: "assists", yds: "yards", yd: "yards",
+    passing: "pass", rushing: "rush", receiving: "rec", reception: "receptions", "3pm": "threes", "3-pointers": "threes",
+    "pts+reb+ast": "pra", "pts+rebs+asts": "pra", moneyline: "ml" };
+  function legKey(name) {
+    return String(name || "").toLowerCase().replace(/[()]/g, " ").split(/\s+/)
+      .map((w) => (w in LEG_WORDS ? LEG_WORDS[w] : w)).filter(Boolean).sort().join(" ");
+  }
+  // The key with only the last name, so "Shnaider ML" matches "Diana Shnaider ML".
+  function legKeys(name) {
+    const full = legKey(name);
+    const words = String(name || "").replace(/^LIVE\s+/i, "").trim().split(/\s+/);
+    const keys = new Set([full]);
+    if (words.length > 2) keys.add(legKey(words.slice(1).join(" ")));
+    return keys;
+  }
+  let repeatLossIds = new Set();
+  function findRepeatLosses(done) {
+    const lostSingles = new Set();
+    done.forEach((a) => {
+      const legs = normLegs(a);
+      if (a.result !== "lost" || legs.length !== 1) return;
+      legKeys(legs[0].name).forEach((k) => lostSingles.add(k));
+      legKeys(a.bet).forEach((k) => lostSingles.add(k));
+    });
+    const out = new Set();
+    done.forEach((a) => {
+      const legs = normLegs(a);
+      if (a.result !== "lost" || legs.length < 2) return;
+      if (legs.some((l) => [...legKeys(l.name)].some((k) => lostSingles.has(k)))) out.add(a.id);
+    });
+    return out;
+  }
+  const recPool = () => alertsAll
+    // Live betting was removed (Oct 30, 2026); its old picks stay in the database but out of the record.
+    .filter((a) => modelOf(a) !== "live" && (rmodel === "all" || "m:" + ptMonth(a.created || 0) === rmodel))
+    .filter((a) => rfilter === "all" || (rfilter === "taken" ? isTaken(a) : !isTaken(a)));
+
+  function renderRecord() {
+    document.querySelectorAll("[data-rfilter]").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.rfilter === rfilter)));
+    const pool = recPool();
+    const gradedAll = pool.filter(graded);
+    repeatLossIds = new Set();
+    // The same ticket re-posted by consecutive scans (it went stale, then qualified again) is
+    // one bet, not two: identical legs on the same platform within 24 hours count once.
+    const seenTicket = new Map();
+    const done = gradedAll.slice().sort((x, y) => x.created - y.created).filter((a) => {
+      const key = (a.platform || "") + "|" + normLegs(a).map((l) => legKey(l.name)).sort().join("+");
+      const prev = seenTicket.get(key);
+      if (prev != null && a.created - prev < 24 * 3600 * 1000) { repeatLossIds.add(a.id); return false; }
+      seenTicket.set(key, a.created);
+      return true;
+    }).sort((x, y) => (x.settled_at || x.created) - (y.settled_at || y.created));
+    const w = done.filter((a) => a.result === "won").length;
+    const l = done.filter((a) => a.result === "lost").length;
+    const net = done.reduce((s, a) => s + paperPL(a), 0);
+    const risked = (w + l) * PAPER;
+    const decided = done.filter((a) => a.result === "won" || a.result === "lost");
+    const priced = decided.filter((a) => alertDecimal(a) > 1);
+    const be = priced.length ? priced.reduce((s, a) => s + 1 / alertDecimal(a), 0) / priced.length : NaN;
+    const withP = decided.filter((a) => typeof a.p === "number");
+    const expW = withP.reduce((s, a) => s + a.p, 0);
+    const wP = withP.filter((a) => a.result === "won").length;
+    // Closing-line value: did the ticket's price beat where the sharp market closed? (clv.py,
+    // attached after the games start). DraftKings: edge at the closing fair price; pick'em:
+    // probability points the market moved toward the pick.
+    // Tickets priced by the same snapshot that became their close ("no_gap") carry no information.
+    // Only closes taken near the start count (clv.kpi: priced again after the alert, within
+    // 1.5 hours of the game); older records without the flag count when status is "ok".
+    const hasClv = done.filter((a) => a.clv && a.clv.status);
+    const withClv = hasClv.filter((a) => typeof a.clv.mean === "number" && (a.clv.kpi === true || (a.clv.kpi === undefined && a.clv.status === "ok")));
+    const isPk = (a) => a.platform === "Underdog" || a.platform === "PrizePicks";
+    const clvDk = withClv.filter((a) => !isPk(a)), clvPk = withClv.filter(isPk);
+    const avg = (xs) => xs.reduce((s, a) => s + a.clv.mean, 0) / xs.length;
+    const beatN = withClv.filter((a) => a.clv.mean > 0).length;
+    // How much of the profit luck alone could explain: resample the graded tickets 2,000
+    // times (fixed seed, so the range doesn't flicker) and take the middle 90%.
+    let range = null;
+    if (done.length >= 20) {
+      const pls = done.map(paperPL);
+      let seed = 1234567;
+      const rnd = () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+      const sums = [];
+      for (let r = 0; r < 2000; r++) { let s = 0; for (let i = 0; i < pls.length; i++) s += pls[(rnd() * pls.length) | 0]; sums.push(s); }
+      sums.sort((x, y) => x - y);
+      range = [sums[100], sums[1899]];
+    }
+
+    $("recWin").textContent = (net > 0 ? "+" : "") + money(net);
+    $("recWin").style.color = !done.length ? "" : net > 0 ? "var(--good)" : net < 0 ? "var(--bad)" : "";
+    $("recSub").textContent = "Profit at $10 each · " + done.length + " graded · " + (pool.length - gradedAll.length) + " pending";
+    $("recProfit").textContent = w + l ? Math.round((w / (w + l)) * 100) + "%" : "—";
+    $("recRoi").textContent = risked ? (net >= 0 ? "+" : "−") + Math.abs((net / risked) * 100).toFixed(1) + "%" : "—";
+    $("recRecord").textContent = w + "-" + l + "-" + (done.length - w - l);
+    $("recBreak").textContent = isNaN(be) ? "—" : pct(be);
+    $("recExpected").textContent = withP.length ? expW.toFixed(1) + " / " + wP : "—";
+    const fmtC = (x, pts) => (x >= 0 ? "+" : "−") + Math.abs(x * 100).toFixed(1) + (pts ? " pts" : "%");
+    $("recClv").textContent = withClv.length ? Math.round((beatN / withClv.length) * 100) + "%" : "—";
+    $("recClvLbl").textContent = withClv.length
+      ? "Worth more than it cost at the close · avg " + [clvDk.length ? "DK " + fmtC(avg(clvDk), false) : "", clvPk.length ? "pick'em " + fmtC(avg(clvPk), false) : ""].filter(Boolean).join(", ") + " · " + withClv.length + " of " + hasClv.length + " measurable"
+      : "Beat the closing line";
+    $("recRange").hidden = !range;
+    if (range) $("recRange").textContent = "Luck alone could swing this from " + (range[0] < 0 ? "−" : "+") + money(Math.abs(range[0])) + " to " + (range[1] < 0 ? "−" : "+") + money(Math.abs(range[1])) + " (90% range)";
+
+    let verdict;
+    if (!done.length) verdict = rmodel !== "all" ? "No graded picks " + (rmodel.slice(2) === ptMonth(Date.now()) ? "this month" : "in " + monthLabel(rmodel.slice(2))) + " yet. Each pick is graded automatically after its game ends, with its closing-line value." : "Every scan alert is graded here after its game ends, whether you bet it or not.";
+    else if (!decided.length) verdict = done.length + " graded, all pushes or voids so far.";
+    else if (decided.length < 100) verdict = decided.length + " decided so far (wins and losses). Win rate swings a lot early, so judge the model after 100+ alerts and lean on the beat-the-closing-line rate before that.";
+    else {
+      const wr = w / (w + l);
+      const head = isNaN(be) ? "Winning " + pct(wr) + " of " + decided.length + " decided alerts." : "Winning " + pct(wr) + " against a " + pct(be) + " break-even.";
+      verdict = head + (range && range[0] > 0
+        ? " The profit is bigger than luck alone usually produces at this sample size, though tickets that share legs make that less certain than it looks."
+        : range ? " That is still inside what luck alone can produce on this many tickets (the 90% range above), so it isn't proof of an edge either way."
+        : "");
+    }
+    if (withClv.length >= 30) {
+      verdict += " Beat the closing line on " + Math.round((beatN / withClv.length) * 100) + "% of " + withClv.length + " tickets: positive closing-line value over this many is the best early sign of a real edge, well before profit can show it.";
+    } else if (done.length) {
+      verdict += " Closing-line value (whether the price beat the market's final price) is tracked from Oct 30, 2026; " + withClv.length + " of the 30 tickets it needs so far.";
+    }
+    if (rfilter === "taken" && bets.length) {
+      // The record grades each pick at a flat $10; the real bets (stakes, combos, fused tickets) live in My bets.
+      const betIsLive = (b) => { const ids = b.alert_ids || (b.alert_id ? [b.alert_id] : []); const parts = ids.map((id) => alertsAll.find((x) => x.id === id)).filter(Boolean); return parts.length ? parts.every((x) => modelOf(x) === "live") : /^LIVE\b/i.test(b.bet || ""); };
+      const st = bets.filter((b) => statusOf(b) !== "open" && (rmodel === "live" ? betIsLive(b) : !betIsLive(b)));
+      const rw = st.filter((b) => statusOf(b) === "won").length, rl = st.filter((b) => statusOf(b) === "lost").length;
+      const rn = st.reduce((s, b) => s + profit(b), 0);
+      verdict += " Your actual bets, at your stakes and with combos counted as one: " + rw + "-" + rl + "-" + (st.length - rw - rl) + ", " + (rn > 0 ? "+" : "") + money(rn) + ".";
+    }
+    if (rmodel === "live" && done.length) verdict = "Live record only, kept separate from the pregame models. " + verdict;
+    $("recVerdict").textContent = verdict;
+    drawChart(done);
+    renderMonths();
+    renderDays(pool, done);
+    renderBreakdown(done);
+    renderSheet(pool);
+  }
+
+  function drawChart(done) {
+    const svg = $("recChart");
+    svg.textContent = "";
+    const NS = "http://www.w3.org/2000/svg";
+    const pts = [0];
+    done.forEach((a) => pts.push(pts[pts.length - 1] + paperPL(a)));
+    const lo = Math.min(0, ...pts), hi = Math.max(0, ...pts);
+    const span = hi - lo || 1;
+    const X = (i) => 6 + (i / Math.max(pts.length - 1, 1)) * 308;
+    const Y = (v) => 82 - ((v - lo) / span) * 74;
+    const mk = (tag, attrs) => { const el = document.createElementNS(NS, tag); for (const k in attrs) el.setAttribute(k, attrs[k]); svg.append(el); return el; };
+    mk("line", { x1: 6, x2: 314, y1: Y(0), y2: Y(0), stroke: "currentColor", "stroke-opacity": 0.35, "stroke-dasharray": "3 4", "vector-effect": "non-scaling-stroke" });
+    if (pts.length < 2) return;
+    const line = pts.map((v, i) => X(i).toFixed(1) + "," + Y(v).toFixed(1)).join(" ");
+    mk("polygon", { points: X(0) + "," + Y(0) + " " + line + " " + X(pts.length - 1) + "," + Y(0), fill: "currentColor", "fill-opacity": 0.12 });
+    mk("polyline", { points: line, fill: "none", stroke: "currentColor", "stroke-width": 2.5, "stroke-linejoin": "round", "vector-effect": "non-scaling-stroke" });
+    mk("circle", { cx: X(pts.length - 1), cy: Y(pts[pts.length - 1]), r: 4, fill: "currentColor" });
+  }
+
+  function cell(tr, text, cls) { const td = document.createElement("td"); td.textContent = text; if (cls) td.className = cls; tr.append(td); return td; }
+  function header(table, cols) {
+    const tr = document.createElement("tr");
+    cols.forEach((c) => { const th = document.createElement("th"); th.textContent = c; tr.append(th); });
+    const thead = document.createElement("thead");
+    thead.append(tr);
+    table.append(thead);
+  }
+  function emptyRow(tbody, cols, text) {
+    const tr = document.createElement("tr");
+    tr.className = "empty-row";
+    cell(tr, text).colSpan = cols;
+    tbody.append(tr);
+  }
+
+  function renderBreakdown(done) {
+    const t = $("recBreakdown");
+    t.textContent = "";
+    header(t, ["Group", "Graded", "W-L-P", "Win %", "Profit ($10 each)", "ROI"]);
+    const tb = document.createElement("tbody");
+    const groups = {};
+    done.forEach((a) => {
+      const k = (SPORT_NAMES[a.sport] || a.sport || "Other") + " · " + (KIND_NAMES[a.kind] || a.platform || "Bet");
+      (groups[k] = groups[k] || []).push(a);
+    });
+    const keys = Object.keys(groups).sort();
+    if (!keys.length) emptyRow(tb, 6, "Fills in as alerts are graded.");
+    keys.forEach((k) => {
+      const g = groups[k];
+      const w = g.filter((a) => a.result === "won").length;
+      const l = g.filter((a) => a.result === "lost").length;
+      const net = g.reduce((s, a) => s + paperPL(a), 0);
+      const tr = document.createElement("tr");
+      cell(tr, k, "bet");
+      cell(tr, String(g.length), "num");
+      cell(tr, w + "-" + l + "-" + (g.length - w - l));
+      cell(tr, w + l ? pct(w / (w + l)) : "—", "num");
+      cell(tr, (net > 0 ? "+" : "") + money(net), "num " + (net > 0 ? "pl-pos" : net < 0 ? "pl-neg" : ""));
+      cell(tr, w + l ? (net >= 0 ? "+" : "−") + Math.abs((net / ((w + l) * PAPER)) * 100).toFixed(1) + "%" : "—", "num");
+      tb.append(tr);
+    });
+    t.append(tb);
+  }
+
+  const SHEET_COLS = ["Date", "Model", "Sport", "Bet", "Where", "Odds", "Hit %", "EV", "Result", "P/L ($10)", "Taken"];
+  function sheetRows(pool) {
+    return pool.slice().sort((x, y) => y.created - x.created).map((a) => {
+      const res = graded(a) ? a.result : "pending";
+      const repeat = repeatLossIds.has(a.id);
+      const pl = graded(a) && !repeat ? paperPL(a) : null;
+      return {
+        res, pl,
+        cols: [
+          new Date(a.created).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "2-digit" }),
+          MODEL_NAMES[modelOf(a)] || "Slip",
+          SPORT_NAMES[a.sport] || a.sport || "—",
+          a.bet || "—",
+          a.platform || "—",
+          oddsText(a),
+          typeof a.p === "number" ? pct(a.p) : "—",
+          typeof a.ev === "number" ? (a.ev >= 0 ? "+" : "") + (a.ev * 100).toFixed(1) + "%" : "—",
+          res.charAt(0).toUpperCase() + res.slice(1) + (repeat ? " (same ticket, counted once)" : ""),
+          repeat ? "dup" : pl == null ? "—" : (pl > 0 ? "+" : "") + money(pl),
+          isTaken(a) ? "Yes" : "No",
+        ],
+      };
+    });
+  }
+  function renderSheet(pool) {
+    const t = $("recSheet");
+    t.textContent = "";
+    header(t, SHEET_COLS);
+    const tb = document.createElement("tbody");
+    const rows = sheetRows(pool);
+    if (!rows.length) emptyRow(tb, SHEET_COLS.length, "No alerts yet. Each one the scans send lands here and gets graded after the game.");
+    rows.forEach((r) => {
+      const tr = document.createElement("tr");
+      r.cols.forEach((c, i) => {
+        let cls = "";
+        if (i === 3) cls = "bet";
+        if (i === 5 || i === 6 || i === 7 || i === 9) cls = "num";
+        if (i === 8) cls = "res " + r.res;
+        if (i === 9 && r.pl) cls += r.pl > 0 ? " pl-pos" : " pl-neg";
+        cell(tr, c, cls);
+      });
+      tb.append(tr);
+    });
+    t.append(tb);
+  }
+  document.querySelectorAll("[data-rfilter]").forEach((b) => (b.onclick = () => { rfilter = b.dataset.rfilter; renderRecord(); }));
+  // Period chips: All history first, then every month with picks (newest first) plus this month.
+  function renderMonths() {
+    const box = $("recMonths");
+    const months = new Set([ptMonth(Date.now())]);
+    alertsAll.forEach((a) => { if (modelOf(a) !== "live" && a.created) months.add(ptMonth(a.created)); });
+    // The current month is always "This month"; when it ends it keeps its own name (e.g. "October 2026").
+    const cur = ptMonth(Date.now());
+    const keys = [["all", "All history"]].concat([...months].sort().reverse().map((m) => ["m:" + m, m === cur ? "This month" : monthLabel(m)]));
+    box.textContent = "";
+    keys.forEach(([k, name]) => {
+      const b = document.createElement("button");
+      b.className = "chip" + (rmodel === k ? " on" : "");
+      b.dataset.rmodel = k;
+      b.textContent = name;
+      b.onclick = () => { rmodel = k; renderRecord(); };
+      box.append(b);
+    });
+  }
+
+  // Results on each day (picks grouped by the Pacific-time day they were posted).
+  function renderDays(pool, done) {
+    const t = $("recDays");
+    t.textContent = "";
+    header(t, ["Day", "Picks", "W-L-P", "Profit ($10 each)", "Running"]);
+    const tb = document.createElement("tbody");
+    const days = {};
+    pool.forEach((a) => { if (graded(a)) return; const d = ptYMD(a.created || 0); (days[d] = days[d] || { pending: 0, done: [] }).pending++; });
+    done.forEach((a) => { const d = ptYMD(a.created || 0); (days[d] = days[d] || { pending: 0, done: [] }).done.push(a); });
+    const keys = Object.keys(days).sort();
+    if (!keys.length) emptyRow(tb, 5, "Fills in as picks are posted and graded.");
+    let run = 0;
+    const rows = keys.map((d) => {
+      const g = days[d].done;
+      const w = g.filter((a) => a.result === "won").length, l = g.filter((a) => a.result === "lost").length;
+      const net = g.reduce((s, a) => s + paperPL(a), 0);
+      run += net;
+      return { d, pending: days[d].pending, n: g.length, w, l, net, run };
+    });
+    rows.reverse().forEach((r) => {
+      const tr = document.createElement("tr");
+      cell(tr, dayLabel(r.d), "bet");
+      cell(tr, String(r.n + r.pending) + (r.pending ? " (" + r.pending + " pending)" : ""), "num");
+      cell(tr, r.n ? r.w + "-" + r.l + "-" + (r.n - r.w - r.l) : "—");
+      cell(tr, r.n ? (r.net > 0 ? "+" : "") + money(r.net) : "—", "num " + (r.net > 0 ? "pl-pos" : r.net < 0 ? "pl-neg" : ""));
+      cell(tr, (r.run > 0 ? "+" : "") + money(r.run), "num " + (r.run > 0 ? "pl-pos" : r.run < 0 ? "pl-neg" : ""));
+      tb.append(tr);
+    });
+    t.append(tb);
+  }
+
+  $("csvBtn").onclick = async () => {
+    const pool = recPool();
+    if (!pool.length) { $("recNote").textContent = "Nothing to download yet."; return; }
+    const esc = (v) => '"' + String(v).replace(/"/g, '""') + '"';
+    const csv = [SHEET_COLS.map(esc).join(",")].concat(sheetRows(pool).map((r) => r.cols.map(esc).join(","))).join("\n");
+    let dl = null;
+    try { dl = window.claude && window.claude.use ? await window.claude.use("downloads") : null; } catch (e) {}
+    if (!dl) { $("recNote").textContent = "Downloads aren't available in this view."; return; }
+    try {
+      await dl.save({ filename: "memento-mori-track-record.csv", data: csv });
+      $("recNote").textContent = "Saved the spreadsheet.";
+    } catch (e) {
+      $("recNote").textContent = e && e.code === "declined" ? "Download cancelled." : "Couldn't save the file.";
+    }
+  };
+
+  // ---------- promos
+  let promosAll = [];
+  const PROMO_TYPES = {
+    DraftKings: [["profit_boost", "Profit boost", "pct"], ["bonus_bet", "Bonus bet", "usd"], ["discounted_pick", "Reduced-line special", "pick"]],
+    Underdog: [["entry_boost", "Payout boost", "pct"], ["free_entry", "Free entry", "usd"], ["discounted_pick", "Discounted pick", "pick"]],
+    PrizePicks: [["entry_boost", "Payout boost", "pct"], ["free_entry", "Free entry", "usd"], ["loss_refund", "Flex Friday refund", "cap"], ["discounted_pick", "Discounted pick (Taco Tuesday)", "pick"]],
+  };
+  const VALUE_OPTS = { pct: [10, 20, 25, 30, 50, 100], usd: [5, 10, 20, 25, 50], cap: [10, 25, 50, 0], pick: [0] };
+  const EXPIRES = [["today", "Today"], ["tomorrow", "Tomorrow"], ["week", "This week"], ["none", "No date"]];
+  const pf = { platform: "DraftKings", type: "profit_boost", value: 25, stake: 10, expires: "today", sport: "nba", stat: "PTS", side: "over" };
+
+  // ---------- discounted picks (PrizePicks Taco Tuesday, Underdog discounts, DraftKings reduced-line specials)
+  const PICK_SPORTS = [["nba", "NBA"], ["wnba", "WNBA"], ["nfl", "NFL"], ["ncaaf", "CFB"], ["soccer", "Soccer"]];
+  const PICK_STATS = {
+    nba: [["PTS", "Points"], ["REB", "Rebounds"], ["AST", "Assists"], ["3PM", "3-pointers"], ["PRA", "Pts+Reb+Ast"]],
+    nfl: [["PASS_YDS", "Pass yds"], ["PASS_TD", "Pass TDs"], ["RUSH_YDS", "Rush yds"], ["REC", "Receptions"], ["REC_YDS", "Rec yds"], ["ANY_TD", "Anytime TD"]],
+    soccer: [["SHOTS", "Shots"], ["SOT", "Shots on target"], ["GOALS", "Goals"]],
+  };
+  const statFamily = (s) => (s === "wnba" ? "nba" : s === "ncaaf" ? "nfl" : s);
+  const statsFor = (s) => PICK_STATS[statFamily(s)] || PICK_STATS.nba;
+  const STAT_SHORT = { PTS: "pts", REB: "reb", AST: "ast", "3PM": "3PM", PRA: "PRA", PASS_YDS: "pass yds", PASS_TD: "pass TDs", RUSH_YDS: "rush yds", REC: "rec", REC_YDS: "rec yds", ANY_TD: "TDs", SHOTS: "shots", SOT: "SOT", GOALS: "goals" };
+  const COUNT_STATS = new Set(["3PM", "PASS_TD", "ANY_TD", "REC", "SHOTS", "SOT", "GOALS"]);
+  const sideWord = (platform, side) => platform === "PrizePicks" ? (side === "under" ? "Less" : "More") : platform === "Underdog" ? (side === "under" ? "Lower" : "Higher") : (side === "under" ? "Under" : "Over");
+  const numIn = (id) => { const v = parseFloat(String($(id).value).replace(/[−–]/g, "-").replace(/[^\d.-]/g, "")); return isFinite(v) ? v : null; };
+
+  // Player averages come from the stats refresh task's cache ("<sport>-players", soccer per league).
+  let baselineCache = null, baselineLoading = null;
+  function loadBaselines() {
+    if (baselineCache || baselineLoading || !db) return baselineLoading;
+    baselineLoading = db.collection("cache").get().then((snap) => {
+      const by = {};
+      snap.docs.forEach((d) => {
+        const m = /^(?:(nba|wnba|nfl|ncaaf)|soccer-[a-z0-9]+)-players(?:-\d+)?$/.exec(d.id);
+        if (!m) return;
+        const sport = m[1] || "soccer";
+        const b = (d.data() || {}).baselines || {};
+        by[sport] = Object.assign(by[sport] || {}, b);
+      });
+      baselineCache = by;
+      return by;
+    }).catch(() => { baselineCache = {}; return baselineCache; });
+    return baselineLoading;
+  }
+  function findBaseline(sport, name) {
+    const pool = (baselineCache && baselineCache[sport]) || {};
+    const n = String(name || "").trim().toLowerCase();
+    if (!n) return null;
+    const keys = Object.keys(pool);
+    let k = keys.find((x) => x.toLowerCase() === n);
+    if (!k) { const last = n.split(/\s+/).pop(); const hits = keys.filter((x) => x.toLowerCase().split(/\s+/).pop() === last); if (hits.length === 1) k = hits[0]; }
+    if (!k) { const hits = keys.filter((x) => x.toLowerCase().includes(n)); if (hits.length === 1) k = hits[0]; }
+    return k ? Object.assign({ name: k }, pool[k]) : null;
+  }
+  function normCdf(z) {
+    const t = 1 / (1 + 0.2316419 * Math.abs(z));
+    const d = 0.3989423 * Math.exp(-z * z / 2);
+    const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+    return z > 0 ? 1 - p : p;
+  }
+  // Rough chance the pick hits, from the player's cached average (the scan adds matchup, injuries and minutes).
+  function pickChance(sport, stat, mean, sd, line, side) {
+    if (!(mean >= 0) || !(line >= 0)) return null;
+    let over;
+    if (COUNT_STATS.has(stat) || mean < 4) {
+      let term = Math.exp(-mean), cdf = term;
+      for (let k = 1; k <= Math.floor(line); k++) { term *= mean / k; cdf += term; }
+      over = 1 - cdf;
+    } else {
+      const fam = statFamily(sport);
+      const s = sd > 0 ? sd : fam === "nba" ? (stat === "PTS" ? Math.max(5, 0.27 * mean) : stat === "PRA" ? Math.max(6, 0.22 * mean) : stat === "REB" ? 0.3 * mean + 1 : 0.33 * mean + 0.8)
+        : stat === "PASS_YDS" ? 0.22 * mean + 15 : stat === "RUSH_YDS" ? 0.4 * mean + 8 : stat === "REC_YDS" ? 0.55 * mean + 6 : 0.3 * mean + 1;
+      over = 1 - normCdf((line - mean) / s);
+    }
+    over = Math.min(0.995, Math.max(0.005, over * 0.97));   // ~3% for an early exit or a pick that doesn't play out
+    return side === "under" ? 1 - over : over;
+  }
+  function pickEstimate(p) {
+    const b = findBaseline(p.sport, p.player);
+    if (!b) return { text: baselineCache ? "No cached average for " + (p.player || "this player") + " yet; the scan will look him up." : "" };
+    const st = b.stats || {};
+    const mean = p.stat === "PRA" && typeof st.PRA !== "number" ? (st.PTS || 0) + (st.REB || 0) + (st.AST || 0) : st[p.stat];
+    if (typeof mean !== "number") return { text: b.name + " has no cached " + STAT_SHORT[p.stat] + " average; the scan will price it." };
+    const prob = pickChance(p.sport, p.stat, mean, (b.sd || {})[p.stat], p.line, p.side);
+    if (prob == null) return { text: "" };
+    let tail;
+    if (p.platform === "DraftKings" && typeof p.odds === "number") {
+      const ev = prob * dec(p.odds) - 1;
+      tail = "edge " + (ev >= 0 ? "+" : "−") + Math.abs(ev * 100).toFixed(1) + "% at " + fmtA(p.odds);
+    } else tail = "a pick'em pick needs about 58% to carry its weight";
+    return { p: prob, name: b.name, text: b.name + " (" + b.team + ") averages " + (Math.round(mean * 10) / 10) + " " + STAT_SHORT[p.stat] + " · about " + pct(prob) + " to hit · " + tail + ". Quick estimate; the scan prices it with matchup and injuries." };
+  }
+  function pickFromForm() {
+    return { platform: pf.platform, sport: pf.sport, stat: pf.stat, side: pf.side, player: $("pfPlayer").value.trim(), line: numIn("pfLine"), normal_line: numIn("pfNormal"), odds: parseOdds($("pfOdds").value) };
+  }
+  function renderPickEstimate() {
+    if (pf.type !== "discounted_pick") return;
+    const p = pickFromForm();
+    if (!p.player || p.line == null) { $("pfEst").textContent = ""; return; }
+    $("pfEst").textContent = pickEstimate(p).text;
+  }
+  function fillPlayerList() {
+    const dl = $("pfPlayers");
+    dl.textContent = "";
+    const pool = (baselineCache && baselineCache[pf.sport]) || {};
+    Object.keys(pool).sort().forEach((n) => { const o = document.createElement("option"); o.value = n; o.label = pool[n].team || ""; dl.append(o); });
+  }
+  ["pfPlayer", "pfLine", "pfNormal", "pfOdds"].forEach((id) => $(id).addEventListener("input", renderPickEstimate));
+
+  function promoLabel(p) {
+    if (p.type === "discounted_pick")
+      return p.platform + " " + (p.platform === "DraftKings" ? "special" : "discounted pick") + ": " + (p.player || "player") + " " + sideWord(p.platform, p.side) + " " + p.line + " " + (STAT_SHORT[p.stat] || p.stat) + (p.platform === "DraftKings" && typeof p.odds === "number" ? " (" + fmtA(p.odds) + ")" : "");
+    const t = (PROMO_TYPES[p.platform] || []).find((x) => x[0] === p.type);
+    const name = t ? t[1] : p.type;
+    if (p.type === "loss_refund") return p.platform + " " + name + (p.value ? " (up to $" + p.value + ")" : "");
+    return p.platform + " " + (t && t[2] === "pct" ? p.value + "% " : "$" + p.value + " ") + name.toLowerCase();
+  }
+  function expiresAt(key) {
+    const d = new Date();
+    if (key === "none") return null;
+    if (key === "week") return Date.now() + 7 * 864e5;
+    d.setHours(23, 59, 0, 0);
+    if (key === "tomorrow") d.setDate(d.getDate() + 1);
+    return d.getTime();
+  }
+  function chipRow(id, opts, current, onPick) {
+    const row = $(id);
+    row.textContent = "";
+    opts.forEach(([val, text]) => {
+      const c = document.createElement("button");
+      c.className = "chip" + (val === current ? " on" : "");
+      c.textContent = text;
+      c.onclick = () => { onPick(val); renderPromoForm(); };
+      row.append(c);
+    });
+  }
+  function renderPromoForm() {
+    const types = PROMO_TYPES[pf.platform];
+    if (!types.some((t) => t[0] === pf.type)) pf.type = types[0][0];
+    const unit = types.find((t) => t[0] === pf.type)[2];
+    if (!VALUE_OPTS[unit].includes(pf.value)) pf.value = VALUE_OPTS[unit][unit === "pct" ? 2 : 1];
+    chipRow("pfPlatform", Object.keys(PROMO_TYPES).map((k) => [k, k]), pf.platform, (v) => (pf.platform = v));
+    chipRow("pfType", types.map((t) => [t[0], t[1]]), pf.type, (v) => (pf.type = v));
+    const isPick = unit === "pick";
+    $("pfPick").hidden = !isPick;
+    $("pfValueLabel").hidden = isPick;
+    $("pfValue").hidden = isPick;
+    if (isPick) {
+      chipRow("pfSport", PICK_SPORTS, pf.sport, (v) => { pf.sport = v; fillPlayerList(); });
+      if (!statsFor(pf.sport).some((s) => s[0] === pf.stat)) pf.stat = statsFor(pf.sport)[0][0];
+      chipRow("pfStat", statsFor(pf.sport), pf.stat, (v) => (pf.stat = v));
+      chipRow("pfSide", [["over", sideWord(pf.platform, "over")], ["under", sideWord(pf.platform, "under")]], pf.side, (v) => (pf.side = v));
+      const dk = pf.platform === "DraftKings";
+      $("pfOdds").hidden = !dk;
+      $("pfLineLabel").textContent = dk ? "Special line, normal line, odds" : "Discounted line, normal line";
+      $("pfStakeLabel").textContent = "Stake cap";
+      const p = loadBaselines();
+      if (p) p.then(() => { fillPlayerList(); renderPickEstimate(); });
+      fillPlayerList();
+      renderPickEstimate();
+    } else {
+      $("pfStakeLabel").textContent = "Max stake";
+      $("pfValueLabel").textContent = unit === "pct" ? "Boost size" : unit === "cap" ? "Refund cap" : "Amount";
+      chipRow("pfValue", VALUE_OPTS[unit].map((v) => [v, unit === "pct" ? v + "%" : v === 0 ? "No cap" : "$" + v]), pf.value, (v) => (pf.value = v));
+    }
+    const needsStake = unit !== "usd";
+    $("pfStakeLabel").hidden = !needsStake;
+    $("pfStake").hidden = !needsStake;
+    if (needsStake) chipRow("pfStake", (isPick ? [5, 10, 20, 25, 50] : [10, 20, 25, 50]).map((v) => [v, "$" + v]), pf.stake, (v) => (pf.stake = v));
+    chipRow("pfExpires", EXPIRES, pf.expires, (v) => (pf.expires = v));
+  }
+  $("promoToggle").onclick = () => {
+    const f = $("promoForm");
+    f.hidden = !f.hidden;
+    $("promoToggle").textContent = f.hidden ? "Add promo" : "Close";
+    if (!f.hidden) renderPromoForm();
+  };
+  $("pfSave").onclick = async () => {
+    const unit = PROMO_TYPES[pf.platform].find((t) => t[0] === pf.type)[2];
+    const doc = { created: Date.now(), platform: pf.platform, type: pf.type, value: pf.value, status: "active", expires: expiresAt(pf.expires) };
+    if (unit !== "usd") doc.max_stake = pf.stake;
+    if (pf.type === "loss_refund") { doc.entry_type = "flex"; doc.min_picks = 3; }
+    if (unit === "pick") {
+      const p = pickFromForm();
+      if (!p.player) { toast("Type the player's name."); $("pfPlayer").focus(); return; }
+      if (p.line == null || p.line < 0) { toast("Enter the promo line, e.g. 0.5."); $("pfLine").focus(); return; }
+      if (pf.platform === "DraftKings" && p.odds == null) { toast("Enter DraftKings' odds on the special, e.g. -110 or +150."); $("pfOdds").focus(); return; }
+      const est = pickEstimate(p);
+      Object.assign(doc, { value: null, sport: p.sport, stat: p.stat, side: p.side, line: p.line,
+        player: est.name || p.player, normal_line: p.normal_line, odds: pf.platform === "DraftKings" ? p.odds : null,
+        quick_p: typeof est.p === "number" ? Math.round(est.p * 1000) / 1000 : null });
+    }
+    if (db) {
+      try { await db.collection("promos").add(doc); }
+      catch (e) { toast("Couldn't save the promo. Try again."); return; }
+    } else { promosAll.unshift(Object.assign({ id: "local-" + doc.created }, doc)); renderPromos(); }
+    $("promoForm").hidden = true;
+    $("promoToggle").textContent = "Add promo";
+    if (unit === "pick") ["pfPlayer", "pfLine", "pfNormal", "pfOdds"].forEach((id) => ($(id).value = ""));
+    toast("Saved " + promoLabel(doc) + (unit === "pick" ? ". Every scan now prices this pick and builds it into entries." : ". The next scan will find the best place to use it."));
+  };
+  async function setPromo(p, data) {
+    if (db) { try { await db.collection("promos").doc(p.id).update(data); } catch (e) { toast("Couldn't update the promo."); } }
+    else { Object.assign(p, data); renderPromos(); }
+  }
+  async function removePromo(p) {
+    if (db) { try { await db.collection("promos").doc(p.id).delete(); } catch (e) { toast("Couldn't remove the promo."); } }
+    else { promosAll = promosAll.filter((x) => x !== p); renderPromos(); }
+  }
+  function renderPromos() {
+    const list = $("promoList");
+    list.textContent = "";
+    const now = Date.now();
+    const active = promosAll.filter((p) => p.status === "active" && (!p.expires || p.expires > now));
+    if (!active.length) { emptyMsg(list, "No promos saved today. Promos are the most reliable edge at $10 stakes (a DraftKings profit boost or a discounted pick is often worth $3-10): add today's boosts, discounted picks and free entries so the next scan can place them."); return; }
+    active.forEach((p) => {
+      const item = document.createElement("div");
+      item.className = "item open";
+      const top = document.createElement("div");
+      top.className = "item-top";
+      const title = document.createElement("div");
+      title.className = "item-title";
+      title.textContent = promoLabel(p);
+      top.append(title);
+      const meta = document.createElement("div");
+      meta.className = "meta";
+      const best = alertsAll.find((a) => a.promo_id === p.id && !graded(a) && a.status !== "dismissed" && !isTaken(a));
+      const bits = [];
+      if (p.type === "discounted_pick" && typeof p.normal_line === "number") bits.push("normally " + p.normal_line);
+      if (p.max_stake) bits.push("up to $" + p.max_stake);
+      bits.push(p.expires ? "expires " + new Date(p.expires).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) : "no expiry");
+      bits.push(best ? "best use: " + best.bet : "waiting for a good spot");
+      meta.textContent = bits.join(" · ");
+      let evalBox = null;
+      if (p.type === "discounted_pick") {
+        evalBox = document.createElement("div");
+        evalBox.className = "promo-eval";
+        const se = p.scan_eval;
+        if (se && se.checked_at) {
+          const parts = ["Scan " + clock(se.checked_at)];
+          if (typeof se.p === "number") parts.push(pct(se.p) + " to hit");
+          if (typeof se.ev === "number") parts.push("best ticket edge " + (se.ev >= 0 ? "+" : "−") + Math.abs(se.ev * 100).toFixed(1) + "%");
+          if (se.note) parts.push(se.note);
+          evalBox.textContent = parts.join(" · ");
+        } else {
+          const est = baselineCache ? pickEstimate(p) : null;
+          evalBox.textContent = est && typeof est.p === "number" ? "Quick estimate " + pct(est.p) + " to hit · the next scan prices it fully"
+            : typeof p.quick_p === "number" ? "Quick estimate " + pct(p.quick_p) + " to hit · the next scan prices it fully"
+            : "Not priced yet · the next scan prices it";
+        }
+      }
+      const actions = document.createElement("div");
+      actions.className = "actions";
+      if (best) actions.append(btn("Show me", "main", () => { selected = best.id; editing = null; hfilter = "all"; renderAll(); window.scrollTo({ top: 0, behavior: "smooth" }); }));
+      actions.append(btn("I used it", "", () => setPromo(p, { status: "used" })));
+      const rm = btn("Remove", "quiet", () => {
+        if (rm.dataset.armed) { removePromo(p); return; }
+        rm.dataset.armed = "1";
+        rm.textContent = "Tap again to remove";
+        setTimeout(() => { if (rm.isConnected) { delete rm.dataset.armed; rm.textContent = "Remove"; } }, 3000);
+      });
+      actions.append(rm);
+      item.append(top, meta);
+      if (evalBox) item.append(evalBox);
+      item.append(actions);
+      list.append(item);
+    });
+  }
+
+  // ---------- views
+  function setView(v) {
+    if (v === "royal" || v === "safe" || v === "live") v = "slip";   // retired tabs (one book since Oct 2026; Live removed)
+    document.body.dataset.view = v;
+    const model = v === "royal" ? "risky" : v === "live" ? "live" : v === "safe" ? "safe" : "core";
+    if (model !== currentModel) { currentModel = model; selected = null; editing = null; scanNote = null; }
+    syncScanDoc();
+    $("liveNote").hidden = v !== "live";
+    // Pick'em apps don't take live entries, so the Live tab only has DraftKings.
+    // Pocket Rockets is DraftKings parlays only.
+    ["hf-ud", "hf-pp"].forEach((id) => ($(id).hidden = v === "live" || v === "safe"));
+    if ((v === "live" || v === "safe") && (hfilter === "ud" || hfilter === "pp")) hfilter = "all";
+    $("safeNote").hidden = v !== "safe";
+    $("viewSlip").hidden = v === "record" || v === "board";
+    $("viewRecord").hidden = v !== "record";
+    $("viewBoard").hidden = v !== "board";
+    $("royalNote").hidden = v !== "royal";
+    document.querySelectorAll(".view-tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.view === v)));
+    try { localStorage.setItem("sage-slip-view", v); } catch (e) {}
+  }
+  document.querySelectorAll(".view-tab").forEach((t) => (t.onclick = () => { setView(t.dataset.view); renderAll(); window.scrollTo({ top: 0 }); }));
+
+  function renderAll() { renderScan(); renderHero(); renderCombo(); renderIdeas(); renderMore(); renderLeans(); renderPromos(); renderBets(); renderRecord(); renderBoard(); }
+
+  // ---------- Lean board (from the last scan's "leans"): sides the sharp market rates best
+  function renderLeans() {
+    const list = $("leanList");
+    list.textContent = "";
+    const sd = scanDocs.main;
+    const now = Date.now();
+    const rows = (sd && Array.isArray(sd.leans) ? sd.leans : []).filter((x) => !x.start || Date.parse(x.start) > now);
+    if (!rows.length) { emptyMsg(list, "No leans from the last scan yet. They fill in after each scan."); return; }
+    rows.forEach((x) => {
+      const item = document.createElement("div");
+      item.className = "item open";
+      const top = document.createElement("div");
+      top.className = "item-top";
+      const title = document.createElement("div");
+      title.className = "item-title";
+      const tag = document.createElement("span");
+      tag.className = "tag";
+      tag.textContent = x.platform || "Pick'em";
+      title.append(tag, document.createTextNode(x.display || x.label));
+      const amt = document.createElement("div");
+      const pe = typeof x.p_eff === "number" ? x.p_eff : x.p_mkt;
+      amt.className = "item-amt" + (typeof x.be3 === "number" && pe >= x.be3 ? " pos" : "");
+      amt.textContent = pct(pe);
+      if (typeof x.pair_ev === "number" && x.pair_ev < 0) item.style.opacity = "0.55";   // no partner makes it worth a bet
+      top.append(title, amt);
+      const meta = document.createElement("div");
+      meta.className = "meta";
+      const bits = [];
+      if (typeof x.be2 === "number") bits.push("2-pick needs " + pct(x.be2));
+      if (typeof x.be3 === "number") bits.push("3-pick needs " + pct(x.be3));
+      bits.push(x.checked ? "checked against sharp books" : "DraftKings only (counted 1.5 pts lower)");
+      if (x.promo) bits.push("discounted line");
+      if (x.pair_with) bits.push("best 2-pick: with " + x.pair_with + " (" + (x.pair_ev >= 0 ? "+" : "−") + Math.abs(x.pair_ev * 100).toFixed(1) + "% on the market)");
+      if (x.matchup) bits.push(x.matchup);
+      if (x.start) bits.push(new Date(x.start).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" }));
+      meta.textContent = bits.join(" · ");
+      item.append(top, meta);
+      list.append(item);
+    });
+  }
+
+  // ---------- moneyline board (from the last scan's "moneylines")
+  let bsport = "all", bsort = "edge";
+  function renderBoard() {
+    const sd = scanDocs.main;
+    const rows = (sd && Array.isArray(sd.moneylines)) ? sd.moneylines : [];
+    const now = Date.now();
+    const live = rows.filter((g) => !g.start || g.live || Date.parse(g.start) > now - 5 * 60 * 1000);
+    const sports = [...new Set(live.map((g) => g.sport))];
+    const sp = $("boardSports");
+    sp.textContent = "";
+    if (sports.length > 1) {
+      [["all", "All sports"], ...sports.map((x) => [x, SPORT_NAMES[x] || x])].forEach(([k, name]) => {
+        const b = document.createElement("button");
+        b.className = "chip" + (bsport === k ? " on" : ""); b.textContent = name;
+        b.onclick = () => { bsport = k; renderBoard(); };
+        sp.append(b);
+      });
+    } else bsport = "all";
+    document.querySelectorAll("[data-bsort]").forEach((b) => b.classList.toggle("on", b.dataset.bsort === bsort));
+    let shown = live.filter((g) => bsport === "all" || g.sport === bsport);
+    shown = shown.slice().sort((a, b) => bsort === "time" ? (Date.parse(a.start || 0) - Date.parse(b.start || 0))
+      : bsort === "sure" ? (b.pick_p - a.pick_p) : ((b.value_ok ? 1 : 0) - (a.value_ok ? 1 : 0)) || (b.value_ev - a.value_ev));
+    const list = $("boardList");
+    list.textContent = "";
+    document.querySelector(".board-cols").hidden = !shown.length;
+    if (!shown.length) {
+      $("boardNote").textContent = sd && sd.finished_at ? "No games with a DraftKings moneyline on the last scan." : "Fills in after the next scan.";
+      return;
+    }
+    const fmtP = (p) => (p == null ? "—" : Math.round(p * 100) + "%");
+    shown.forEach((g) => {
+      const card = document.createElement("div");
+      card.className = "board-game";
+      const head = document.createElement("div");
+      head.className = "board-head";
+      const l = document.createElement("span");
+      l.textContent = (SPORT_NAMES[g.sport] || g.sport) + " · " + g.matchup;
+      const t = document.createElement("span");
+      t.textContent = g.live ? "Live" : g.start ? new Date(g.start).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }) : "";
+      head.append(l, t);
+      card.append(head);
+      (g.sides || []).forEach((sd2) => {
+        const row = document.createElement("div");
+        row.className = "board-side" + (sd2.name === g.pick ? " pick" : "");
+        const nm = document.createElement("span"); nm.className = "nm";
+        nm.textContent = (sd2.draw ? "Draw" : sd2.name) + " ";
+        const od = document.createElement("small"); od.textContent = fmtA(sd2.odds); nm.append(od);
+        const a = document.createElement("span"); a.textContent = fmtP(sd2.sim_p);
+        const b = document.createElement("span"); b.textContent = fmtP(sd2.p); b.style.fontWeight = "500";
+        const c = document.createElement("span"); c.textContent = fmtP(sd2.market_p);
+        const e = document.createElement("span");
+        const best = sd2.name === g.value;
+        e.className = "edge " + (sd2.suspect ? "suspect" : sd2.ev > 0 && best && g.value_ok ? "ok" : sd2.ev > 0 ? "" : "neg");
+        e.textContent = (best && g.value_ok ? "✓ " : "") + (sd2.ev >= 0 ? "+" : "") + (sd2.ev * 100).toFixed(1) + "%";
+        e.title = sd2.suspect ? "Model too far from the market to trust" : best && g.value_ok ? "Best price in this game; passes every check" : "";
+        row.append(nm, a, b, c, e);
+        card.append(row);
+      });
+      if (!g.verified) { const n = document.createElement("div"); n.className = "board-tag off"; n.textContent = "DraftKings price not confirmed this scan"; card.append(n); }
+      list.append(card);
+    });
+    const ok = shown.filter((g) => g.value_ok).length;
+    $("boardNote").textContent = shown.length + (shown.length === 1 ? " game" : " games") + " · " + ok + " with a priced edge that passes every check" + (sd && sd.finished_at ? " · from the scan at " + clock(sd.finished_at) : "") + ". Prices move; confirm in DraftKings before betting.";
+  }
+  document.querySelectorAll("[data-bsort]").forEach((b) => (b.onclick = () => { bsort = b.dataset.bsort; renderBoard(); }));
+
+  let startView = "slip";
+  try { startView = localStorage.getItem("sage-slip-view") || "slip"; } catch (e) {}
+  if (location.hash === "#record") startView = "record";
+  setView(["record", "royal", "live", "safe", "board"].includes(startView) ? startView : "slip");
+  renderAll();
+
+  (async function connect() {
+    try { db = window.claude && window.claude.use ? await window.claude.use("db") : null; } catch (e) { db = null; }
+    if (!db) {
+      $("storeNote").hidden = false;
+      $("heroSub").textContent = "Sign in to see the scan alerts.";
+      return;
+    }
+    db.collection("bets").orderBy("created", "desc").limit(500).onSnapshot((snap) => {
+      bets = snap.docs.map((d) => Object.assign({ id: d.id }, d.data()));
+      renderAll();
+    }, () => { $("storeNote").hidden = false; });
+    db.collection("alerts").orderBy("created", "desc").limit(1000).onSnapshot((snap) => {
+      alertsAll = snap.docs.map((d) => Object.assign({ id: d.id }, d.data()));
+      renderAll();
+    }, () => renderAll());
+    db.collection("promos").orderBy("created", "desc").limit(200).onSnapshot((snap) => {
+      promosAll = snap.docs.map((d) => Object.assign({ id: d.id }, d.data()));
+      renderPromos();
+      if (promosAll.some((p) => p.type === "discounted_pick" && p.status === "active")) { const l = loadBaselines(); if (l) l.then(renderPromos); }
+    }, () => {});
+    const watchScan = (path, key) => db.doc(path).onSnapshot((snap) => {
+      scanDocs[key] = snap.exists ? snap.data() : null;
+      syncScanDoc();
+      const sd = scanDocs[key];
+      if (sd && (sd.status === "running" || sd.status === "done") && (key === "live") === isLiveView()) scanNote = null;
+      renderScan();
+      renderHero();
+      if (key === "main") { renderLeans(); renderBoard(); }
+    }, () => {});
+    watchScan("scans/latest", "main");
+    watchScan("scans/live", "live");
+  })();
+})();
+</script>
+
+</body></html>

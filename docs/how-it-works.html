@@ -1,0 +1,190 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Edge Engine</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one reading column, a scoreboard-style header strip, tables for every number. */
+:root {
+  --bg: #f3f4f1;
+  --panel: #ffffff;
+  --ink: #1d2320;
+  --muted: #5d6762;
+  --line: #d7dbd6;
+  --accent: #b5651d;
+  --good: #2f7a4a;
+  --strip: #1f2a25;
+  --strip-ink: #e9efe9;
+  --font-display: "Barlow Semi Condensed", "Arial Narrow", Arial, sans-serif;
+  --font-body: "Barlow", "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141917; --panel: #1b221f; --ink: #e5ebe6; --muted: #9aa6a0; --line: #2e3833;
+    --accent: #e0954f; --good: #6cc48d; --strip: #0d1110; --strip-ink: #e5ebe6; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141917; --panel: #1b221f; --ink: #e5ebe6; --muted: #9aa6a0; --line: #2e3833;
+  --accent: #e0954f; --good: #6cc48d; --strip: #0d1110; --strip-ink: #e5ebe6; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.55;
+}
+.strip { background: var(--strip); color: var(--strip-ink); }
+.wrap {
+  max-width: 820px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header .wrap { padding-block: 28px 24px; display: grid; gap: 10px; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 7vw, 48px); line-height: 1.05; margin: 0; text-wrap: balance; }
+header p { margin: 0; max-width: 62ch; color: var(--strip-ink); opacity: 0.85; }
+.board { display: flex; flex-wrap: wrap; gap: 8px 24px; font-family: var(--font-mono); font-size: 13px; margin-top: 6px; }
+.board span b { color: var(--accent); font-weight: 600; }
+main .wrap { padding-block: 28px 56px; display: grid; gap: 36px; }
+section { display: grid; gap: 12px; min-width: 0; }
+h2 { font-family: var(--font-display); font-weight: 600; font-size: 24px; margin: 0; text-wrap: balance; }
+p { margin: 0; max-width: 68ch; }
+.muted { color: var(--muted); }
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+th { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+td.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pos { color: var(--good); }
+.neg { color: var(--accent); }
+ol, ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 68ch; }
+code { font-family: var(--font-mono); font-size: 0.88em; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
+.files { display: grid; gap: 8px; }
+.file { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+.file b { font-family: var(--font-mono); font-weight: 600; font-size: 14px; }
+.file span { color: var(--muted); font-size: 14px; }
+</style>
+
+<header class="strip">
+  <div class="wrap">
+    <div class="eyebrow">On-demand scanner · NBA · WNBA · NFL · College football · Soccer · Tennis</div>
+    <h1>Edge Engine</h1>
+    <p>Scans DraftKings, Underdog and PrizePicks when you tap Scan now on Sage Slip, and only posts bets that clear the bar. Most scans should say "no edge". That is the engine working.</p>
+    <div class="board">
+      <span>Scans <b>on demand</b></span>
+      <span>Stakes <b>$10 steps</b></span>
+      <span>Underdog <b>CA Champions</b></span>
+      <span>PrizePicks <b>Power / Flex</b></span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <section>
+      <h2>When you get an alert</h2>
+      <p>Each threshold is expected profit per dollar after removing the book's margin and blending the model with the market.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Bet</th><th>Alerts at</th><th>Also requires</th></tr></thead>
+          <tbody>
+            <tr><td>One book (since Oct 30, 2026)</td><td class="num">review</td><td>A quant trader and a data scientist reviewed the first two weeks: the old alerts' edge came mostly from the model disagreeing with the market, and on the bets it chose the book's own price forecast results slightly better than the model. So the engine now trusts the sharp market first. Royal Flush and Pocket Rockets were retired into one book, and live betting is paused. Most days post nothing</td></tr>
+            <tr><td>Market first, model second</td><td class="num">trust 0</td><td>Final chance = the sharp market's chance + trust × (the model's blend − the market). After a cross-checked review (quant trader, data scientist, sports pro) found the model's disagreement with the market predicted nothing out of sample, trust is 0 for game lines and props. The weekly calibration can raise it only on game-clustered evidence over at least 30 games, with a shrinkage prior, and only if it improves leave-one-game-out log loss</td></tr>
+            <tr><td>Sharp reference</td><td class="num">Pinnacle first</td><td>"Is DraftKings off?" is judged against the sharpest single book with both sides at the same line: Pinnacle, then Low Vig / BetOnline (game lines) or BetOnline / FanDuel (props), and the median of the rest only when none of those has it</td></tr>
+            <tr><td>DraftKings single (moneyline or game total)</td><td class="num pos">+2% EV</td><td>On the sharp books' fair price alone. Spreads and player props with an edge go out inside a 2-leg parlay or same-game parlay. DraftKings keeps totals very close to the sharp books, so they alert mostly when DraftKings is slow after weather or injury news</td></tr>
+            <tr><td>DraftKings parlay (different games)</td><td class="num pos">+3% EV</td><td>2 legs at most (each extra leg compounds DraftKings' margin: about 8% on two legs, 12% on three)</td></tr>
+            <tr><td>DraftKings same-game parlay</td><td class="num pos">+3% EV</td><td>2 legs, priced from DraftKings' actual SGP quote. Legs count as moving together only for the same player's stats or a quarterback with his own receiver; everything else is priced as independent (NBA teammates hit together at a lift of about 1.03, no different from opponents)</td></tr>
+            <tr><td>Underdog or PrizePicks entry</td><td class="num pos">+3% on the market</td><td>The whole entry is valued on the sharp books' chances alone (payout × chance of the picks hitting, picks independent): it must be worth at least +3%, and every pick at least 50% (a pick priced from DraftKings alone counts 1.5 points lower). A strong pick can carry a weaker one: going from 2 picks at 3x to 3 at 6x adds value whenever the third pick is better than 50%. Power or Champions entries of 2 or 3 picks, one player per entry</td></tr>
+            <tr><td>Exposure across the book</td><td class="num">3 / 2 / 10</td><td>Counting tickets still open from earlier scans: at most 3 tickets touching one game, 2 with the same player and 10 open in total. A $10 book should hold about $1,000 behind it: 50-unit drawdowns are normal at this variance</td></tr>
+            <tr><td>Chance to cash (every ticket)</td><td class="num">≥ 30% / 18%</td><td>DraftKings tickets must win at least 30% of the time; pick'em entries must pay back at least the stake 18% of the time. Promos are exempt</td></tr>
+            <tr><td>Early-season team ratings</td><td class="num">games / (games + K)</td><td>A team's strength starts at the market's read of the game and moves to the ratings' read as games accumulate (K = 20 NBA, 25 NHL, 12 WNBA, 10 soccer, 6 NFL, 5 college football). Injuries and factors count only on the ratings' share, since the market's share has already priced them</td></tr>
+            <tr><td>Closing-line value</td><td class="num">the KPI</td><td>Every scan keeps each priced leg's latest sharp price (with its time) until the game starts; the last one is the close. Each ticket is then scored by what it was worth at the close: DraftKings, the product of closing fair chance × the price taken; pick'em, the payout × the closing chances of its picks. A ticket priced by the same snapshot that became its close carries no information and is left out. Over about 30-100 tickets this shows an edge long before profit can (detecting +10% on 3-pick entries from wins and losses takes about 3,400 of them)</td></tr>
+            <tr><td>Grading</td><td class="num">automatic</td><td>Final scores and box scores come from ESPN's free API and settle every leg; every priced leg of finished games is also recorded with its result for the weekly calibration</td></tr>
+            <tr><td>Lean board</td><td class="num">15 sides</td><td>The pick'em sides the sharp market rates best each scan, with the break-even per pick for a 2-pick and a 3-pick entry, shown on the Slip tab as information (not alerts) so more options are visible</td></tr>
+            <tr><td>Odds credits</td><td class="num">props first</td><td>Each scan pulls game lines and player props for the sports with props first (soonest games, one more game per sport each round, up to 6), and only then soccer (2 leagues) and tennis (2 events). NBA threes and NFL passing/anytime TDs were dropped: they almost never produced a side above break-even. About 50 credits a day: the main scan 30, each late pre-game pass 15, injury-news scans 8. College football props are skipped (no sharp book prices them) and NHL props are shots, points and saves only</td></tr>
+            <tr><td>Late pre-game passes</td><td class="num">~6:10 PM PT</td><td>Weekdays ~6:10 PM PT, Mondays and Thursdays ~3:52 PM PT (primetime NFL inactives), weekends ~3:55 PM PT, Sundays ~11:40 AM PT (late NFL inactives): games starting in the next 3 hours only, open-alert games repriced first, for late news and a closing price near the start. Only closes taken within 1.5 hours of the start count toward closing-line value</td></tr>
+            <tr><td>Overlap and low lines</td><td class="num">rules</td><td>Two alerted entries share at most one pick. App lines of 0.5 or 1.5 on lumpy stats are priced only when the sportsbook posts that same line. Each Lean shows its best 2-pick partner and that pairing's value; greyed-out leans have none worth a bet</td></tr>
+            <tr><td>Rules are frozen</td><td class="num">pre-registered</td><td>Thresholds are not retuned from a week of results (0-10 on long shots happens by chance half the time). Only the model's trust moves, by the fixed rule above</td></tr>
+            <tr><td>Promo (boost, bonus bet, free entry, refund)</td><td class="num pos">+2% on the stake</td><td>Placed on the ticket where it adds the most; used early only if it expires within a day</td></tr>
+            <tr><td>Model far from market</td><td class="num neg">never alerted</td><td>Gap &gt; 10 pts (game), 15 pts (prop) is flagged as a data check</td></tr>
+            <tr><td>Moneylines board</td><td class="num">every game</td><td>Each game's moneyline with the simulation tally, the market's fair chance, the final chance and the edge at DraftKings' price. It is a board, not a list of bets</td></tr>
+            <tr><td>NHL</td><td class="num">goals model</td><td>Regulation goals are Poisson draws from attack and defense ratings plus the starting goalie's goals saved above expected; a tie goes to overtime or a shootout as a near coin flip tilted by the strength gap. Prices the moneyline, puck line, total and shots, goals, assists, points and saves</td></tr>
+            <tr><td>Teammate correlation</td><td class="num">joint pricing</td><td>Players on the same team share a team-level night in every simulation, so same-game pairs are priced from how often the legs hit together</td></tr>
+            <tr><td>Live (paused)</td><td class="num neg">no alerts</td><td>Live betting lost 39% over 35 tickets, and in-game prices can't be checked against a sharp book fast enough. Live games are still priced for the Moneylines board</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="muted">Suggested stakes follow the edge and the chance to cash: about a quarter of the Kelly stake on a $400 bankroll, in $10 steps, $5 on long shots, never more than $30.</p>
+      <p class="muted">Which bet is "best": picks are ranked by the bankroll growth the bet gives at its best stake size (Kelly), which weighs how likely it is to pay together with how much it pays. Ranking by edge alone would always crown long-shot parlays, since edge multiplies with every leg.</p>
+    </section>
+
+    <section>
+      <h2>How each game is simulated</h2>
+      <ol>
+        <li><b>Market.</b> Moneyline, spread, total and props are de-vigged to fair probabilities.</li>
+        <li><b>Team strength.</b> Opponent-adjusted offense and defense ratings give the model its own margin and total (NBA, NFL), or goal rates from xG and xGA (soccer).</li>
+        <li><b>Tonight's role and pace.</b> Each prop is scaled by the player's projected minutes against the minutes his average was built on (a teammate out, a minutes limit, a new starter), and in basketball by tonight's expected pace against his own team's usual pace.</li>
+        <li><b>Defense matchups.</b> Each player projection is scaled by what the opponent allows to that position, such as passing yards to QBs or rebounds to centers, shrunk because those splits are noisy.</li>
+        <li><b>Qualitative factors.</b> Rest, travel, weather, motivation, coaching changes, chemistry, rotation and scheme matchups enter with a size, a confidence and the share already in the line.</li>
+        <li><b>Injuries.</b> Each listed player plays or sits per simulation based on his status. Absences move the team and boost teammates; a sitting player's props void.</li>
+        <li><b>Recent form.</b> Each player's last few games are blended into his average by how many there are (NBA: the last 3 get about a quarter of the say), so a hot or cold stretch counts without one big night taking over. Team ratings lean on the most recent games too.</li>
+        <li><b>Doubt about the inputs.</b> Every pregame simulation draws its own version of each team's strength and each player's average, so a confident call built on uncertain numbers gets pulled toward 50%.</li>
+        <li><b>Blend, then trust.</b> Model and market are combined (the model gets less say when information is thin and the further it disagrees), then only part of the model's disagreement is kept: 30% for game lines, 50% for props, set weekly from results. Each scan searches thousands of bets and keeps those where the model disagrees most, which inflates the model's apparent edge; this is the correction.</li>
+        <li><b>Market veto.</b> When other books price the same line, their fair price may be at most 1.5 points against the bet. Until Oct 30 the raw simulation also had to beat DraftKings by 4 points; early-season simulations were the noisiest input, so that rule picked the legs where the model was most wrong.</li>
+        <li><b>Pick'em bar.</b> Entries need +8% EV, and every pick must clear the entry's break-even per pick on the sharp market's chance alone, translated from the sportsbook line to the app's line by the simulation, plus a 2-point buffer.</li>
+        <li><b>Grading and calibration.</b> Every ticket is graded leg by leg from ESPN results, and every priced leg (not just alerted ones) is recorded with its result. The weekly check fits how much of the model's disagreement with the market shows up in results and sets the trust from it under a fixed rule; the betting thresholds stay frozen.</li>
+        <li><b>Stacks.</b> Underdog and PrizePicks price each pick on its own. Picks from one game that tend to hit together (a quarterback and his top receiver) are pulled into the entry search and priced together from the simulation, keeping the two-teams rule.</li>
+        <li><b>Mixing sports.</b> Parlays and pick'em entries are searched across every sport on the slate at once (NBA, WNBA, NFL, college football, soccer and tennis), with the best games from each sport kept in the pool, so the highest multiplier with an edge can come from any mix. The best mixed-sport ticket that clears the bar is always shown.</li>
+        <li><b>Market gaps.</b> Fair odds come from other books when available, so a DraftKings price that lags the market shows up as an edge. In-game, win chances come from the score, clock, possession and pregame strength, so a live line that overreacts to a run is caught.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>Starting priors for qualitative factors</h2>
+      <p class="muted">Effects on the margin for the affected team (points for NBA and NFL, goals for soccer). Each run adjusts these to the situation.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Sport</th><th>Situation</th><th>Margin</th><th>Total</th></tr></thead>
+          <tbody>
+            <tr><td>NBA</td><td>Second night of a back-to-back</td><td class="num">−1.5</td><td class="num">−1.0</td></tr>
+            <tr><td>NBA</td><td>Seeding locked, stars likely rest</td><td class="num">−2.5</td><td class="num">0</td></tr>
+            <tr><td>NFL</td><td>Backup QB starting</td><td class="num">−5.0</td><td class="num">−2.5</td></tr>
+            <tr><td>NFL</td><td>Sustained wind 15+ mph (passing −8%)</td><td class="num">0</td><td class="num">−3.0</td></tr>
+            <tr><td>NFL</td><td>Two or more starting linemen out</td><td class="num">−1.5</td><td class="num">−1.0</td></tr>
+            <tr><td>NFL</td><td>West-coast team, 1 p.m. ET kickoff</td><td class="num">−1.0</td><td class="num">0</td></tr>
+            <tr><td>Soccer</td><td>Heavy rotation after European midweek</td><td class="num">−0.20</td><td class="num">−0.10</td></tr>
+            <tr><td>Soccer</td><td>New-manager bounce, first three matches</td><td class="num">+0.10</td><td class="num">0</td></tr>
+            <tr><td>Soccer</td><td>Derby (wider outcomes)</td><td class="num">±0.20</td><td class="num">−0.15</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>Files</h2>
+      <p class="muted">Each scheduled scan downloads these files from this page, so editing them here changes every future scan.</p>
+      <div class="files">
+        <div class="file"><b>edge_engine.py</b><span>NBA, NFL and soccer engine with DraftKings, Underdog, PrizePicks and promo pricing.</span></div>
+        <div class="file"><b>parlay_engine.py</b><span>Tennis engine, point-by-point live model.</span></div>
+        <div class="file"><b>tennis_live.py</b><span>Live tab tennis: prices DraftKings' in-play match winner from the live set and game score (ESPN), the server and pregame strength, using the tennis engine's match model.</span></div>
+        <div class="file"><b>odds_feed.py</b><span>Pulls current DraftKings, PrizePicks and Underdog prices (with other books for comparison) from The Odds API, within a credit budget. In-game, it also reads the game clock, possession, red cards, box scores and player season averages from ESPN (free).</span></div>
+        <div class="file"><b>clv.py</b><span>Closing-line snapshot (each leg's last sharp price before its game), closing-line value for every alert, and leg records of every priced leg for calibration.</span></div>
+        <div class="file"><b>grader.py</b><span>Grades legs and tickets from ESPN final scores and box scores, with each app's push and void rules.</span></div>
+        <div class="file"><b>slate_example.json</b><span>Template slate with every supported field.</span></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Limits</h2>
+      <ul>
+        <li>Team ratings, defensive splits and qualitative factors are gathered from public sources each run. They are good estimates, not perfect knowledge.</li>
+        <li>The scanner can't see DraftKings' same-game parlay quotes or every Underdog line, so some alerts tell you the price to check before betting.</li>
+        <li>An edge is only proven by beating the closing line over hundreds of bets. Track every bet's price against the final line.</li>
+      </ul>
+    </section>
+  </div>
+</main>
+
+</body></html>

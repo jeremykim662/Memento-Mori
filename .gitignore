@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.env
+.env.*
+*.key
+feed.json
+slate.json
+results.json
+overlay*.json
+clv_updates*
+recent_alerts.json
+db/
+.DS_Store
