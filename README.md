@@ -1,4 +1,4 @@
-# 💀 Memento Mori
+# 🂡 Memento Mori
 
 I got tired of guessing on player props, so I built a thing that does the math for me. It pulls sportsbook odds, figures out which bets are actually priced wrong, tracks every pick, and then tells me (pretty bluntly) whether I'm any good at this.
 
