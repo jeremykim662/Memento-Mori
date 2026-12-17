@@ -173,8 +173,8 @@ def trusted(p_blend: float, p_market: Optional[float], market: str) -> float:
 # strength starts at the market's read of the game and moves to the ratings' read as games
 # accumulate: weight = games / (games + K). Games played come from the rating ("gp") or,
 # when missing, from the days since the season began.
-RATING_K = {"nba": 20.0, "wnba": 12.0, "nfl": 6.0, "ncaaf": 5.0, "nhl": 25.0, "soccer": 10.0}
-SEASON = {"nba": ((10, 20), 0.5), "wnba": ((5, 15), 0.4), "nfl": ((9, 9), 1 / 7), "ncaaf": ((8, 28), 1 / 7),
+RATING_K = {"nba": 20.0, "wnba": 12.0, "ncaab": 8.0, "nfl": 6.0, "ncaaf": 5.0, "nhl": 25.0, "soccer": 10.0}
+SEASON = {"nba": ((10, 20), 0.5), "wnba": ((5, 15), 0.4), "ncaab": ((11, 3), 0.25), "nfl": ((9, 9), 1 / 7), "ncaaf": ((8, 28), 1 / 7),
           "nhl": ((10, 6), 0.48), "soccer": ((8, 14), 0.2)}
 
 
@@ -247,10 +247,14 @@ SPORT = {
     # are league-average goals per team per regulation game; ot_edge is how much of the
     # teams' strength gap carries into overtime/shootout (mostly a coin flip).
     "nhl": {"tempo_sd": 0.10, "home_goals": 3.10, "away_goals": 2.90, "ot_edge": 0.35},
+    # College basketball (Dec 3, 2026): 40-minute games, wider talent gaps and bigger home edge
+    # than the NBA. Priced off the market like everything else; the shape matters for props.
+    "ncaab": {"margin_sd": 11.5, "total_sd": 15.0, "hfa": 3.2, "league_total": 145.0,
+              "blowout": 20.0, "trim": 0.85, "poss": 0.6, "late_sd": 3.0},
 }
 # Sports that share another sport's player-stat model and injury priors.
-SPORT_FAMILY = {"wnba": "nba", "ncaaf": "nfl"}
-SPORT_NAMES = {"nba": "NBA", "wnba": "WNBA", "nfl": "NFL", "ncaaf": "College football",
+SPORT_FAMILY = {"wnba": "nba", "ncaaf": "nfl", "ncaab": "nba"}
+SPORT_NAMES = {"nba": "NBA", "wnba": "WNBA", "nfl": "NFL", "ncaaf": "College football", "ncaab": "College basketball",
                "soccer": "Soccer", "tennis": "Tennis", "nhl": "NHL"}
 
 PLAY_PROB = {
@@ -496,6 +500,11 @@ class Config:
     # real edge. Such legs are flagged CHECK INPUTS and never alerted.
     max_gap_game: float = 0.10
     max_gap_prop: float = 0.15
+    # Dec 16, 2026 red flags on player props (Quentin Grimes PRA): a prop whose line is more
+    # than 30% (and 2 units) away from the player's own baseline, or one with no sharp price
+    # and no player stats, is held as "check inputs" and never alerted.
+    flag_line_rel: float = 0.30
+    flag_line_abs: float = 2.0
     ud_payouts: str = "champions_ca"
     pp_payouts: Tuple[str, ...] = ("power", "flex")
     ud_max_per_game: int = 2
@@ -516,7 +525,7 @@ class Config:
     max_promo_picks: int = 1          # apps allow one discounted pick per entry
     # Chance per game that a player leaves early (injury, ejection, foul trouble) and ends
     # well short of his usual line. Matters most for near-free lines like "0.5 points".
-    early_exit: Tuple[Tuple[str, float], ...] = (("nba", 0.012), ("wnba", 0.012), ("nfl", 0.02),
+    early_exit: Tuple[Tuple[str, float], ...] = (("nba", 0.012), ("wnba", 0.012), ("ncaab", 0.015), ("nfl", 0.02),
                                                  ("ncaaf", 0.02), ("soccer", 0.02))
     # Profitability rules (Oct 2026 review: long-shot 5-6 pick entries went 0-10 while
     # likelier singles carried the profit). Every alerted ticket must have a real chance
@@ -535,14 +544,63 @@ class Config:
     pick_buffer: float = 0.0          # unused since the whole-entry gate (kept for old slate configs)
     pick_unchecked_extra: float = 0.015   # a pick priced from DraftKings alone counts 1.5 points lower
     pick_min_mkt: float = 0.50        # every pick at least a coin flip on the market's numbers
+    # Nov 27, 2026: player overs (Over / More / Higher) hit 50.7% against 57.6% priced over 217
+    # graded legs, and the ones the sharp market priced under 58% hit about 47%. A player over
+    # now qualifies only when the sharp market itself prices it at this chance or better
+    # (unders keep the bars above). 0 turns the rule off. Re-check at the Dec 24 review.
+    over_min_p: float = 0.58
     max_shared_picks: int = 1         # two alerted entries share at most one pick
     low_line_max: float = 1.5         # app lines this low (0.5, 1.5) are only priced with a sharp quote at that line
     unproven_same_line: bool = True   # UNPROVEN_STATS: a pick'em line is priced only where a sportsbook prices that line
     # Exposure across the whole book, counting tickets still open from earlier scans
     # (slate "open_tickets"): one misread game or player costs a few stakes, not a pile.
     max_open_per_game: int = 3
-    max_open_per_player: int = 2
+    # Dec 5, 2026 (user, after Tejada/Queta/Ausar each sank two tickets and two games that ran
+    # 15-22 points over their totals sank several): one open ticket per player, and at most 3
+    # legs from any one game across the whole open book.
+    max_open_per_player: int = 1
+    max_legs_per_game: int = 3
+    # No two unders (Under / Less / Lower) from the same game inside one entry or parlay: a game
+    # that runs hot sinks both together.
+    no_same_game_unders: bool = True
+    # College player props are priced from DraftKings alone (no sharp book, no injury list, no
+    # player stats): off until a second book prices them. College game lines stay on.
+    prop_skip_sports: Tuple[str, ...] = ("ncaab", "ncaaf")
+    # Dec 3, 2026 (user): Underdog and PrizePicks come first, DraftKings second. Pick'em entries
+    # are ordered ahead of DraftKings tickets (so they get the exposure caps first), each scan
+    # adds at most max_dk_alerts new DraftKings tickets, and at most max_open_dk of the open
+    # book is DraftKings. The bars themselves are unchanged. Promos are exempt.
+    pickem_first: bool = True
+    max_dk_alerts: int = 1
+    max_open_dk: int = 4
     max_open_total: int = 10
+    # Dec 3, 2026 (user's request): hockey is turned off (29 hockey-only tickets -1.0 unit, 153
+    # tickets with a hockey leg -12 units). Games of these sports are skipped, not simulated.
+    skip_sports: Tuple[str, ...] = ("nhl",)
+    # Pricing inside one book (Dec 3, 2026): DraftKings' alternate prop lines. A rung other books
+    # also price at the same number ("direct") is checked against them; a rung priced only by
+    # stretching the main line with the simulated shape needs a bigger edge.
+    alt_extra_direct: float = 0.01
+    alt_extra_stretched: float = 0.04
+    # Dec 3, 2026: a "stretched" rung (no other book prices that number; extended from the main
+    # line) is listed in alt_edges only, never put in a parlay or same-game parlay: it is the
+    # least reliable price, it made 1.6x parlays out of -350 favorites, and it slipped past the
+    # overs bar. Rungs another book prices ("direct") can still go in tickets.
+    alt_stretched_in_tickets: bool = False
+    alt_max_stretch_sd: float = 1.0   # rungs further than this many SDs from the main line are left out
+    # Arbitrage (Dec 3, 2026): both sides of one market at different books/exchanges for a
+    # guaranteed profit. Exchanges charge a fee on winnings that the feed's prices don't show.
+    arb_min_margin: float = 0.005
+    exchange_fee: float = 0.02
+    user_books: Tuple[str, ...] = ("draftkings",)
+    # Middles (Dec 3, 2026): an open DraftKings single whose line has since moved, so the other
+    # side at the new number leaves a window where both bets win.
+    middle_min_window: float = 0.06
+    middle_min_hedge_ev: float = -0.05
+    # Correlated pick'em (Dec 3, 2026): picks in the same game are priced jointly with the
+    # correlations measured from ESPN box scores (CORR_TABLE) instead of as independent.
+    use_corr: bool = True
+    corr_draws: int = 40_000
 
 
 # The riskier "Royal Flush" model: same simulations and safety checks, lower EV bars,
@@ -613,6 +671,9 @@ class Leg:
     # probabilities above are then conditional on no push, like the de-vigged market.
     push: float = 0.0
     team: Optional[str] = None   # player props: the player's team (for documented correlations)
+    alt: str = ""                # DraftKings alternate rung: "direct" (other books price it) or "stretched"
+    main_line: Optional[float] = None
+    flag: str = ""               # red flag (Dec 16, 2026): held as check inputs, never alerted
 
     @cached_property
     def decimal(self) -> Optional[float]:
@@ -646,6 +707,7 @@ class Pick:
     p_mkt: Optional[float] = None
     mkt_checked: bool = False           # that market had other books (not DraftKings alone)
     p_model: Optional[float] = None     # the model's own chance at the app's line (recorded, not used)
+    flag: str = ""                      # red flag (Dec 16, 2026): held as check inputs
 
 
 def _rate(hits: np.ndarray) -> float:
@@ -922,7 +984,7 @@ def simulate_points(g: dict, sport: str, cfg: Config, rng) -> Tuple[List[Leg], L
         legs.append(Leg(g["id"], sport, market, group, ("LIVE " if live else "") + label, odds, p_mkt, pm,
                         trusted(blend(pm, p_mkt, ww), p_mkt, market), h, info, ok, underdog, bool(live), checked))
 
-    c_ml = bool(cons.get("ml"))
+    c_ml = bool(cons.get("ml")) and _sharp_src(cons, "ml")
     add("ML", "ML", f"{home} ML", g["ml"]["home"], p_home_mkt, margin > 0, p_home_mkt < 0.5, c_ml)
     add("ML", "ML", f"{away} ML", g["ml"]["away"], p_away_mkt, margin < 0, p_away_mkt < 0.5, c_ml)
     sp = g.get("spread")
@@ -932,11 +994,13 @@ def simulate_points(g: dict, sport: str, cfg: Config, rng) -> Tuple[List[Leg], L
                 and cons["spread"].get("home_line") == sp["home_line"])
         sref = cons["spread"] if c_sp else sp
         ph, pa = devig([dec(sref["home"]), dec(sref["away"])])
-        add("SPREAD", "SPREAD", f"{home} {L:+g}", sp["home"], ph, margin + L > 0, checked=c_sp)
-        add("SPREAD", "SPREAD", f"{away} {-L:+g}", sp["away"], pa, margin + L < 0, checked=c_sp)
+        ck_sp = c_sp and _sharp_src(cons, "spread")
+        add("SPREAD", "SPREAD", f"{home} {L:+g}", sp["home"], ph, margin + L > 0, checked=ck_sp)
+        add("SPREAD", "SPREAD", f"{away} {-L:+g}", sp["away"], pa, margin + L < 0, checked=ck_sp)
     if p_over_mkt is not None:
-        add("TOTAL", "TOTAL", f"Over {tot['line']:g}", tot["over"], p_over_mkt, total > tot["line"], checked=c_t)
-        add("TOTAL", "TOTAL", f"Under {tot['line']:g}", tot["under"], 1 - p_over_mkt, total < tot["line"], checked=c_t)
+        ck_t = c_t and _sharp_src(cons, "total")
+        add("TOTAL", "TOTAL", f"Over {tot['line']:g}", tot["over"], p_over_mkt, total > tot["line"], checked=ck_t)
+        add("TOTAL", "TOTAL", f"Under {tot['line']:g}", tot["under"], 1 - p_over_mkt, total < tot["line"], checked=ck_t)
 
     ctx = dict(sport=sport, n=n, rng=rng, cfg=cfg, home=home, away=away, z_m=z_m, z_t=z_t,
                margin=margin, info=info, inj=inj, sit=_sitting(inj, n), opening=g.get("opening", False))
@@ -1206,7 +1270,8 @@ def simulate_soccer(g: dict, cfg: Config, rng) -> Tuple[List[Leg], List[Pick], d
     def add(market, group, label, odds, p_mkt, hit, underdog=False, push=None):
         h = hit.astype(np.int8) if push is None else _push_hits(hit, push)
         pm = _rate(h)
-        checked = c_tot if market == "TOTAL" else (c_ml if market in ("ML", "DRAW") else False)
+        checked = ((c_tot and _sharp_src(cons, "total")) if market == "TOTAL"
+                   else ((c_ml and _sharp_src(cons, "ml")) if market in ("ML", "DRAW") else False))
         legs.append(Leg(g["id"], "soccer", market, group, ("LIVE " if live else "") + label, odds, p_mkt, pm,
                         trusted(blend(pm, p_mkt, w * cal_w("soccer", market)), p_mkt, market), h, info,
                         fresh and pre_ok, underdog,
@@ -1464,7 +1529,8 @@ def _live_props(g: dict, ctx: dict, f_rem: float, fresh: bool) -> List[Leg]:
         ok = (fresh and has_view and bool(pr.get("verified", True))
               and float(pr.get("odds_age_s") or 0) <= cfg.live_max_odds_age_s)
         gid, lbl = g["id"], f"{player} {stat}"
-        chk = cons.get("over") is not None and cons.get("under") is not None
+        chk = (cons.get("over") is not None and cons.get("under") is not None
+               and pr.get("consensus_book") != "median")
         legs.append(Leg(gid, sport, "PROP", lbl, f"LIVE {lbl} Over {line:g}", pr["over"], p_over_mkt,
                         p_over_model, p_final, (adj > line).astype(np.int8), ctx["info"], ok, False, True, chk))
         legs.append(Leg(gid, sport, "PROP", lbl, f"LIVE {lbl} Under {line:g}", pr["under"], 1 - p_over_mkt,
@@ -1472,11 +1538,23 @@ def _live_props(g: dict, ctx: dict, f_rem: float, fresh: bool) -> List[Leg]:
     return legs
 
 
+def _alt_quote(acons: dict, line: float) -> Optional[dict]:
+    """Another book's two-way price at this exact alternate number, or None."""
+    for k in (f"{line:g}", str(float(line)), str(line)):
+        q = acons.get(k)
+        if q and q.get("over") is not None and q.get("under") is not None:
+            return q
+    return None
+
+
 def _props(g: dict, ctx: dict) -> Tuple[List[Leg], List[Pick]]:
     sport, n, rng, cfg = ctx["sport"], ctx["n"], ctx["rng"], ctx["cfg"]
     defense = g.get("defense") or {}
     legs: List[Leg] = []
     picks: List[Pick] = []
+    flags: Dict[tuple, str] = {}
+    if sport in cfg.prop_skip_sports:
+        return legs, picks
     for pr in g.get("props", []):
         player, team, stat = pr["player"], pr.get("team"), pr["stat"].upper()
         # Team unknown (e.g. straight from the odds feed): no game-script sign, no matchup factor.
@@ -1585,7 +1663,8 @@ def _props(g: dict, ctx: dict) -> Tuple[List[Leg], List[Pick]]:
         h_under = np.where(void, -1, adj < line).astype(np.int8)
 
         gid, lbl, ver = g["id"], f"{player} {stat}", bool(pr.get("verified", True))
-        chk = cons.get("over") is not None and cons.get("under") is not None
+        chk = (cons.get("over") is not None and cons.get("under") is not None
+               and pr.get("consensus_book") != "median")
         if over is not None:
             legs.append(Leg(gid, sport, "PROP", lbl, f"{lbl} Over {line:g}", over, p_over_mkt,
                             p_over_model, p_over_final, h_over, ctx["info"], ver, checked=chk, team=team))
@@ -1593,7 +1672,38 @@ def _props(g: dict, ctx: dict) -> Tuple[List[Leg], List[Pick]]:
             legs.append(Leg(gid, sport, "PROP", lbl, f"{lbl} Under {line:g}", under,
                             1 - p_over_mkt, 1 - p_over_model, 1 - p_over_final, h_under, ctx["info"], ver,
                             checked=chk, team=team))
+        # Pricing inside one book (Dec 3, 2026): DraftKings' alternate rungs for this prop. A rung
+        # another book also prices at the same number is valued on that book's de-vigged price
+        # ("direct"); otherwise the market-anchored distribution is read at the rung ("stretched",
+        # a bigger bar in _extra_bar). Rungs far from the main line are left out.
+        acons = pr.get("alt_consensus") or {}
+        if adj_m is not None and played.size and pr.get("alt_lines"):
+            sd_m = float(np.std(adj_m[~void])) or 1.0
+            for alt in pr["alt_lines"]:
+                if alt.get("line") is None:
+                    continue
+                L = float(alt["line"])
+                if L == line or L == int(L) or abs(L - line) > cfg.alt_max_stretch_sd * sd_m:
+                    continue
+                q = _alt_quote(acons, L)
+                if q is not None:
+                    po = devig([dec(q["over"]), dec(q["under"])])[0]
+                    ad, kind = np.where(ex, vals, vals + _anchor_shift(played, L, po)), "direct"
+                else:
+                    ad, kind = adj_m, "stretched"
+                    po = float((ad[~void] > L).mean())
+                for side, price, hit, ps in (("Over", alt.get("over"), ad > L, po),
+                                             ("Under", alt.get("under"), ad < L, 1.0 - po)):
+                    if price is None or not (0.0 < ps < 1.0):
+                        continue
+                    legs.append(Leg(gid, sport, "PROP", lbl, f"{lbl} {side} {L:g}", price, ps, ps, ps,
+                                    np.where(void, -1, hit).astype(np.int8), ctx["info"], ver,
+                                    checked=bool(chk or kind == "direct"), team=team, alt=kind, main_line=line))
         sus = p_over_mkt is not None and abs(p_over_model - p_over_mkt) > cfg.max_gap_prop
+        flag = _prop_flag(pr, line, has_view, chk, cfg)
+        if flag:
+            flags[(gid, lbl)] = flag
+            sus = True
         for key, plat, up, down in (("ud", "Underdog", "Higher", "Lower"), ("pp", "PrizePicks", "More", "Less")):
             if pr.get(f"{key}_line") is None:
                 continue
@@ -1638,18 +1748,44 @@ def _props(g: dict, ctx: dict) -> Tuple[List[Leg], List[Pick]]:
                 if alt is not None and played.size:
                     p_alt = devig([dec(alt["over"]), dec(alt["under"])])[0]
                     hm, lm = _sides(np.where(ex, vals, vals + _anchor_shift(played, pl, p_alt)))
+            # Another book prices the app's exact number as an alternate line: use that price
+            # instead of stretching the main line (Dec 3, 2026).
+            pick_chk = chk
+            qa = _alt_quote(acons, pl) if pl != line else None
+            if qa is not None and played.size and not promo:
+                p_qa = devig([dec(qa["over"]), dec(qa["under"])])[0]
+                hm, lm = _sides(np.where(ex, vals, vals + _anchor_shift(played, pl, p_qa)))
+                pick_chk = True
             hmod, lmod = _sides(vals) if has_view else (None, None)   # the model alone, for the records
             if not promo or side == "higher":
                 picks.append(Pick(gid, sport, f"{player} {up} {pl:g} {stat}{tag}", lbl, _rate(hi), hi,
                                   float(pr.get(f"{key}_mult_higher") or 1.0), sus, plat, ctx["info"],
-                                  promo, cap, team, player, _rate(hm) if hm is not None else None, chk,
+                                  promo, cap, team, player, _rate(hm) if hm is not None else None, pick_chk,
                                   _rate(hmod) if hmod is not None else None))
             if not promo or side == "lower":
                 picks.append(Pick(gid, sport, f"{player} {down} {pl:g} {stat}{tag}", lbl, _rate(lo), lo,
                                   float(pr.get(f"{key}_mult_lower") or 1.0), sus, plat, ctx["info"],
-                                  promo, cap, team, player, _rate(lm) if lm is not None else None, chk,
+                                  promo, cap, team, player, _rate(lm) if lm is not None else None, pick_chk,
                                   _rate(lmod) if lmod is not None else None))
+    for x in legs + picks:
+        x.flag = flags.get((x.game_id, x.group), "")
     return legs, picks
+
+
+def _prop_flag(pr: dict, line: float, has_view: bool, checked: bool, cfg: Config) -> str:
+    """Red flags on a player prop (Dec 16, 2026). Quentin Grimes Less 14.5 PRA was priced only
+    from the middle of the retail books, he had no stats on file, and his last 10 games
+    averaged 20.3: nothing in the engine could confirm the line. A prop with neither a sharp
+    price nor player stats, or whose line sits far from the player's own baseline (a role
+    change the engine can't see), is held as "check inputs" instead of alerted."""
+    if not has_view and not checked:
+        return "no sharp book and no player stats"
+    bl = pr.get("baseline")
+    if has_view and bl is not None:
+        bl = float(bl)
+        if abs(line - bl) > max(cfg.flag_line_abs, cfg.flag_line_rel * abs(bl)):
+            return f"line {line:g} is far from his average {bl:.1f}"
+    return ""
 
 
 # ============================================================================
@@ -1674,7 +1810,7 @@ def find_singles(legs: List[Leg], cfg: Config) -> List[dict]:
                     "ev": l.ev, "stake_pct": kelly(l.p_final, l.decimal, cfg), "info": l.info,
                     "verified": l.verified, "underdog": l.underdog, "gap": gap,
                     "suspect": _suspect(l, cfg), "live": l.live, "decimal": l.decimal,
-                    "model_agrees": _model_agrees(l), "extra_bar": _extra_bar(l),
+                    "model_agrees": _model_agrees(l), "extra_bar": _extra_bar(l), "over_ok": _over_ok(l, cfg),
                     "ev_market": _ev_market(l), "checked": bool(l.checked and l.p_market is not None),
                     # worst price still worth taking: where EV falls to this model's bar
                     "worst_odds": to_american((1 + cfg.single_min_ev) / l.p_final) if l.p_final > 0 else None})
@@ -1683,6 +1819,8 @@ def find_singles(legs: List[Leg], cfg: Config) -> List[dict]:
 
 
 def _suspect(l: Leg, cfg: Config) -> bool:
+    if l.flag:
+        return True
     if l.p_market is None:
         return False
     if l.market == "PROP":
@@ -1713,6 +1851,14 @@ UNCHECKED_EXTRA_EV = 0.02   # one source only (no other books to compare): a hig
 AGREE_MARKET_SLACK = 0.015  # the sharp books' fair price may be at most this far against the bet
 
 
+def _sharp_src(cons: dict, key: str) -> bool:
+    """True when the other-books price for `key` came from a named book. Dec 16, 2026: the
+    odds feed falls back to the median of retail books when no sharp book quotes both
+    sides, and retail books copy each other, so that median is not a sharp check: those
+    legs are treated like DraftKings-only prices (the unchecked extra bar and pick cut)."""
+    return (cons.get("books") or {}).get(key) != "median"
+
+
 def _model_agrees(l: Leg) -> bool:
     """The sharp market's veto: when other books' prices exist, their fair price must not
     be clearly against the bet. (Until Oct 2026 the raw simulation also had to beat
@@ -1734,20 +1880,51 @@ def _ev_market(l: Leg) -> Optional[float]:
     return (1 - l.push) * (l.p_market * l.decimal - 1)
 
 
+_OVER_RE = re.compile(r"\b(Over|More|Higher)\b")
+
+
+def _is_player_over(label: str, market: str = "PROP") -> bool:
+    """A player line on the over side. Game totals ("Over 220.5", market TOTAL) are not covered."""
+    return market in ("PROP", "PICK") and bool(_OVER_RE.search(label or ""))
+
+
+def _over_ok(l: Leg, cfg: Config) -> bool:
+    """Config.over_min_p: a player over needs the sharp market's own chance at that level
+    (the final chance when no other book priced it, which then also carries the unchecked bar)."""
+    if not cfg.over_min_p or not _is_player_over(l.label, l.market):
+        return True
+    p = l.p_market if l.p_market is not None else l.p_final
+    return p >= cfg.over_min_p
+
+
 def _extra_bar(l: Leg) -> float:
-    return 0.0 if (l.checked and l.p_market is not None) else UNCHECKED_EXTRA_EV
+    base = 0.0 if (l.checked and l.p_market is not None) else UNCHECKED_EXTRA_EV
+    if l.alt == "direct":
+        return base + _ALT_BARS[0]
+    if l.alt == "stretched":
+        return base + _ALT_BARS[1]
+    return base
+
+
+_ALT_BARS = [0.01, 0.04]   # set from Config each run (alt_extra_direct, alt_extra_stretched)
 
 
 def find_parlays(legs: List[Leg], cfg: Config) -> List[dict]:
     pos: Dict[str, List[Leg]] = {}
     for l in legs:
         if (l.odds is not None and l.ev > cfg.parlay_leg_min_ev + _extra_bar(l) and not _suspect(l, cfg)
-                and _model_agrees(l) and l.p_final >= cfg.leg_min_p
+                and _model_agrees(l) and _over_ok(l, cfg) and l.p_final >= cfg.leg_min_p
                 and (not cfg.legs_checked_only or (l.checked and l.p_market is not None))
-                and (not cfg.pregame_only or not l.live)):
+                and (not cfg.pregame_only or not l.live)
+                and (l.alt != "stretched" or cfg.alt_stretched_in_tickets)):
             pos.setdefault(l.game_id, []).append(l)
     for gid in pos:
-        pos[gid] = sorted(pos[gid], key=lambda l: l.ev, reverse=True)[:cfg.parlay_legs_per_game]
+        # One leg per player/stat (or game market) per game: alternate rungs of the same prop are
+        # the same bet at different prices, so only the best one is considered.
+        best_g: Dict[str, Leg] = {}
+        for l in sorted(pos[gid], key=lambda l: l.ev, reverse=True):
+            best_g.setdefault(l.group + ("" if l.market == "PROP" else "|" + l.label), l)
+        pos[gid] = list(best_g.values())[:cfg.parlay_legs_per_game]
     games = _balanced(list(pos), {g: pos[g][0].sport for g in pos}, {g: pos[g][0].ev for g in pos},
                       cfg.parlay_max_games)
     out = []
@@ -1832,7 +2009,7 @@ def _documented(ls) -> bool:
 def find_sgp_pairs(legs: List[Leg], cfg: Config) -> List[dict]:
     by_game: Dict[str, List[Leg]] = {}
     for l in legs:
-        if l.odds is not None:
+        if l.odds is not None and (l.alt != "stretched" or cfg.alt_stretched_in_tickets):
             by_game.setdefault(l.game_id, []).append(l)
     out = []
     for gid, ls in by_game.items():
@@ -1845,6 +2022,8 @@ def find_sgp_pairs(legs: List[Leg], cfg: Config) -> List[dict]:
             # books price those links heavily. Pairs involving a prop are where
             # SGP pricing is loosest.
             if a.group == b.group or (a.market != "PROP" and b.market != "PROP"):
+                continue
+            if cfg.no_same_game_unders and _same_game_unders([(gid, a.label), (gid, b.label)]):
                 continue
             lift = float(L[ia, ib]) if _documented((a, b)) else 1.0
             if not lift >= 1.05:
@@ -1892,6 +2071,80 @@ def _loss_dist(picks: Tuple[Pick, ...], memo: Optional[dict] = None, with_valid:
 _ENTRY_KEEP = 300   # longest EV-ranked prefix any consumer reads (evaluate_promos)
 
 
+# Correlated pick'em (Dec 3, 2026). Latent correlation between two players' stats in the same
+# game, by relation (teammate "team" / opponent "opp") and stat pair, measured from ESPN box
+# scores (NBA 2025-26 and 2026-27 to Dec 2: 1,557 games; NFL 2025 and 2026 to week 13: 451
+# games): each regular's stat standardized against his own season, pairs pooled, shrunk by
+# n / (n + 300), pairs under 0.02 dropped. Out of sample (last season's numbers on this season's
+# games, lines at each player's median) the joint chance of two overs came out: QB passing yards
+# with his receiver's yards 26.3% actual, 21.5% if independent, 25.6% from this table; NBA
+# teammate assists + points 34.7% actual, 33.7% independent, 35.0% here. Built by corr_build.py.
+# Applies to the stat's family: WNBA and college basketball use "nba", college football "nfl".
+CORR_TABLE = {
+    "nba": {
+        "opp|AST|PA": 0.023, "opp|AST|PTS": 0.022, "opp|BLK|REB": 0.023, "opp|PA|PA": 0.045,
+        "opp|PA|PR": 0.037, "opp|PA|PRA": 0.039, "opp|PA|PTS": 0.042, "opp|PRA|PRA": 0.038,
+        "opp|PRA|PTS": 0.037, "opp|PR|PR": 0.034, "opp|PR|PRA": 0.036, "opp|PR|PTS": 0.035,
+        "opp|PTS|PTS": 0.039, "opp|REB|REB": 0.027, "team|3PM|AST": 0.062, "team|3PM|RA": 0.036,
+        "team|AST|PA": 0.073, "team|AST|PR": 0.07, "team|AST|PRA": 0.066, "team|AST|PTS": 0.079,
+        "team|BLK|PA": 0.021, "team|BLK|PR": 0.029, "team|BLK|PRA": 0.028, "team|BLK|PTS": 0.021,
+        "team|BLK|RA": 0.026, "team|BLK|REB": 0.031, "team|PA|PA": 0.042, "team|PA|PR": 0.029,
+        "team|PA|PRA": 0.045, "team|PA|PTS": 0.023, "team|PA|RA": 0.062, "team|PA|REB": 0.027,
+        "team|PA|STL": 0.023, "team|PRA|PRA": 0.047, "team|PRA|PTS": 0.028, "team|PRA|RA": 0.057,
+        "team|PRA|REB": 0.026, "team|PRA|STL": 0.02, "team|PR|PRA": 0.033, "team|PR|RA": 0.06,
+        "team|PR|REB": 0.026, "team|PTS|RA": 0.065, "team|PTS|REB": 0.027,
+    },
+    "nfl": {
+        "opp|PASS_YDS|PASS_YDS": 0.054, "opp|PASS_YDS|REC": 0.026, "opp|PASS_YDS|REC_YDS": 0.032, "opp|RUSH_YDS|RUSH_YDS": -0.047,
+        "team|PASS_YDS|REC": 0.213, "team|PASS_YDS|REC_YDS": 0.252, "team|PASS_YDS|RUSH_YDS": -0.058, "team|REC|REC": 0.037,
+        "team|RUSH_YDS|RUSH_YDS": 0.025,
+    },
+}
+
+_PICK_RX = re.compile(r"^(?P<player>.+?) (?P<side>More|Less|Higher|Lower) (?P<line>[\d.]+) (?P<stat>[A-Z0-9_]+)")
+_ZCACHE: Dict[tuple, np.ndarray] = {}
+
+
+def pick_rho(a: "Pick", b: "Pick") -> float:
+    """Latent correlation between two picks in the same game (0 when unknown): the table's value
+    for the relation and stats, signed by the picks' sides (an over with an under flips it)."""
+    if a.team is None or b.team is None or a.player == b.player:
+        return 0.0
+    ma, mb = _PICK_RX.match(a.label), _PICK_RX.match(b.label)
+    if not ma or not mb:
+        return 0.0
+    tab = CORR_TABLE.get(family(a.sport)) or {}
+    rel = "team" if a.team == b.team else "opp"
+    sa, sb = sorted((ma.group("stat"), mb.group("stat")))
+    rho = tab.get(f"{rel}|{sa}|{sb}", 0.0)
+    up = lambda m: m.group("side") in ("More", "Higher")
+    return rho if up(ma) == up(mb) else -rho
+
+
+def _corr_game_dist(ps: Tuple["Pick", ...], pes: Tuple[float, ...], cfg: Config) -> Optional[np.ndarray]:
+    """Distribution of the number of misses among picks from ONE game, priced jointly with a
+    Gaussian copula on the market's chances (None when no pair has a known correlation)."""
+    k = len(ps)
+    R = np.eye(k)
+    for i in range(k):
+        for j in range(i + 1, k):
+            R[i, j] = R[j, i] = pick_rho(ps[i], ps[j])
+    if not np.any(R - np.eye(k)):
+        return None
+    try:
+        Lc = np.linalg.cholesky(R)
+    except np.linalg.LinAlgError:
+        return None
+    key = (k, cfg.corr_draws, cfg.seed)
+    if key not in _ZCACHE:
+        _ZCACHE[key] = np.random.default_rng(cfg.seed + 101 * k).standard_normal((cfg.corr_draws, k))
+    z = _ZCACHE[key] @ Lc.T
+    from statistics import NormalDist
+    th = np.array([NormalDist().inv_cdf(min(max(pe, 1e-6), 1 - 1e-6)) for pe in pes])
+    misses = (z >= th).sum(axis=1)
+    return np.bincount(misses, minlength=k + 1) / z.shape[0]
+
+
 def _p_eff(p: "Pick", cfg: Config) -> Optional[float]:
     """The market's chance for a pick, 1.5 points lower when only DraftKings priced it."""
     if p.p_mkt is None:
@@ -1905,8 +2158,11 @@ def find_pickem_entries(picks: List[Pick], platform: str, payouts: str, cfg: Con
 
     Every pick needs a market chance (other books' price translated to the app's line by the
     simulation) of at least pick_min_mkt, and the ENTRY's value is computed from those chances
-    alone: payout table x chance of each number of misses, picks independent (teammate
-    correlation isn't supported by the results; one player per entry). So a strong pick can
+    alone: payout table x chance of each number of misses. Picks from different games are
+    independent; since Dec 3, 2026 picks from the SAME game are priced jointly with the measured
+    correlations (CORR_TABLE, e.g. a quarterback and his own receiver), and each entry also
+    reports its independent value ("ev_independent") and the difference ("corr_lift"). One
+    player per entry. So a strong pick can
     carry a weaker one: going from 2 picks at 3x to 3 picks at 6x adds value whenever the
     third pick is better than 50%. The EV bar (cfg.ud_min_ev) is applied in select().
     A pick whose player may sit counts as void (the app shrinks or refunds the entry): that
@@ -1918,6 +2174,8 @@ def find_pickem_entries(picks: List[Pick], platform: str, payouts: str, cfg: Con
         pe = _p_eff(p, cfg)
         if p.suspect or p.platform != platform or pe is None or pe < cfg.pick_min_mkt:
             continue
+        if cfg.over_min_p and not p.promo and _is_player_over(p.label) and pe < cfg.over_min_p:
+            continue                                       # player overs need a stronger market price
         k = (p.game_id, p.group)
         if k not in best or pe > _p_eff(best[k], cfg):
             best[k] = p
@@ -1925,6 +2183,7 @@ def find_pickem_entries(picks: List[Pick], platform: str, payouts: str, cfg: Con
     pool = [keyed[k] for k in _balanced(list(keyed), {k: v.sport for k, v in keyed.items()},
                                         {k: _p_eff(v, cfg) for k, v in keyed.items()}, top)]
     valid_share = {id(p): float((p.hits >= 0).mean()) for p in pool}
+    corr_memo: Dict[tuple, Optional[np.ndarray]] = {}
     rows = []
     for size in (cfg.flex_sizes if payouts == "flex" else cfg.ud_sizes):
         if size not in table:
@@ -1937,6 +2196,8 @@ def find_pickem_entries(picks: List[Pick], platform: str, payouts: str, cfg: Con
             for p in combo:
                 counts[p.game_id] = counts.get(p.game_id, 0) + 1
             if max(counts.values()) > cfg.ud_max_per_game:
+                continue
+            if cfg.no_same_game_unders and _same_game_unders([(p.game_id, p.label) for p in combo]):
                 continue
             if len(counts) == 1 and combo[0].sport != "tennis":
                 tm = {p.team for p in combo}
@@ -1951,11 +2212,37 @@ def find_pickem_entries(picks: List[Pick], platform: str, payouts: str, cfg: Con
                 pe = _p_eff(p, cfg)
                 dist = np.convolve(dist, [pe, 1.0 - pe])  # index = number of misses
             p_valid = math.prod(valid_share[id(p)] for p in combo)
+            ev_ind = sum(dist[l] * m for l, m in table[size].items() if l < len(dist)) * mult - 1
+            # Correlated picks (Dec 3, 2026): picks sharing a game are priced jointly.
+            pairs = []
+            if cfg.use_corr and len(counts) < size:
+                cdist = np.array([1.0])
+                for gid_ in counts:
+                    gp = tuple(p for p in combo if p.game_id == gid_)
+                    pes = tuple(_p_eff(p, cfg) for p in gp)
+                    gd = None
+                    if len(gp) > 1:
+                        ck = tuple(id(p) for p in gp)
+                        gd = corr_memo.get(ck, False)
+                        if gd is False:
+                            gd = corr_memo[ck] = _corr_game_dist(gp, pes, cfg)
+                        if gd is not None:
+                            pairs += [[gp[i].label, gp[j].label, round(pick_rho(gp[i], gp[j]), 3)]
+                                      for i in range(len(gp)) for j in range(i + 1, len(gp))
+                                      if pick_rho(gp[i], gp[j])]
+                    if gd is None:
+                        gd = np.array([1.0])
+                        for pe in pes:
+                            gd = np.convolve(gd, [pe, 1.0 - pe])
+                    cdist = np.convolve(cdist, gd)
+                if pairs:
+                    dist = cdist
             ev_played = sum(dist[l] * m for l, m in table[size].items() if l < len(dist)) * mult - 1
-            rows.append((float(p_valid * ev_played), size, combo, dist, p_valid, mult, n_promo))
+            rows.append((float(p_valid * ev_played), size, combo, dist, p_valid, mult, n_promo,
+                         float(p_valid * ev_ind), pairs))
     rows.sort(key=lambda r: r[0], reverse=True)
     out = []
-    for rank, (ev, size, combo, dist, p_valid, mult, n_promo) in enumerate(rows):
+    for rank, (ev, size, combo, dist, p_valid, mult, n_promo, ev_ind, pairs) in enumerate(rows):
         if rank >= _ENTRY_KEEP and ev < cfg.ud_min_ev:
             break
         caps = [p.max_stake for p in combo if p.max_stake]
@@ -1973,6 +2260,8 @@ def find_pickem_entries(picks: List[Pick], platform: str, payouts: str, cfg: Con
                     "break_even_pick": round(be, 4),
                     "dist": [float(x) for x in dist], "mult": mult, "multiplier": table[size][0] * mult,
                     "info": min(p.info for p in combo),
+                    "ev_independent": round(ev_ind, 4), "corr_lift": round(ev - ev_ind, 4),
+                    "corr_pairs": pairs,
                     "sport": sports.pop() if len(sports) == 1 else "multi"})
     return out
 
@@ -2168,6 +2457,43 @@ def _ticket_games(a: dict) -> set:
     return {str(g) for g in (a.get("games") or ([a["game"]] if a.get("game") else []))}
 
 
+_UNDER_WORD = re.compile(r"\b(under|less|lower)\b", re.I)
+
+
+def _same_game_unders(items) -> bool:
+    """True when two (game, label) items are unders from the same game."""
+    seen = set()
+    for g, lab in items:                      # player unders and game-total unders alike
+        if _UNDER_WORD.search(str(lab)):
+            if g in seen:
+                return True
+            seen.add(g)
+    return False
+
+
+def _ticket_leg_games(a: dict) -> Dict[str, int]:
+    """Legs per game in a ticket (from legs_detail; else one per listed game)."""
+    out: Dict[str, int] = {}
+    ld = a.get("legs_detail") or []
+    gl = [str(l.get("game")) for l in ld if l.get("game")] if ld else [str(g) for g in (a.get("games") or ([a["game"]] if a.get("game") else []))]
+    for g in gl:
+        out[g] = out.get(g, 0) + 1
+    return out
+
+
+_PICKEM_WORD = re.compile(r"\b(more|less|higher|lower)\b", re.I)
+
+
+def _is_pickem_ticket(a: dict) -> bool:
+    return a.get("type") == "pickem" or a.get("platform") in ("Underdog", "PrizePicks")
+
+
+def _is_pickem_names(names) -> bool:
+    """An open ticket from an earlier scan, known only by its leg names: pick'em picks read
+    More/Less (PrizePicks) or Higher/Lower (Underdog); DraftKings legs read Over/Under/ML."""
+    return any(_PICKEM_WORD.search(str(n)) for n in names)
+
+
 def apply_exposure(alerts: List[dict], open_tickets: list, cfg: Config) -> Tuple[List[dict], dict]:
     """Caps across the whole book, counting tickets still open from earlier scans: per game,
     per player and in total. A ticket that is itself already open (same legs) is kept and not
@@ -2175,6 +2501,8 @@ def apply_exposure(alerts: List[dict], open_tickets: list, cfg: Config) -> Tuple
     per_game: Dict[str, int] = {}
     per_player: Dict[str, int] = {}
     open_keys = set()
+    dk_keys = set()
+    legs_game: Dict[str, int] = {}     # legs per game across the open book
     for ot in open_tickets or []:
         if not isinstance(ot, dict):
             continue
@@ -2183,11 +2511,17 @@ def apply_exposure(alerts: List[dict], open_tickets: list, cfg: Config) -> Tuple
         if not key or key in open_keys:
             continue        # the same ticket listed twice (or no legs) counts once / not at all
         open_keys.add(key)
+        if not _is_pickem_names(names):
+            dk_keys.add(key)
         for gm in {str(x) for x in (ot.get("games") or [])}:
             per_game[gm] = per_game.get(gm, 0) + 1
+        for gm in [str(x) for x in (ot.get("games") or [])]:
+            legs_game[gm] = legs_game.get(gm, 0) + 1
         for pl in _players_of(names):
             per_player[pl] = per_player.get(pl, 0) + 1
     n_open = len(open_keys)
+    dk_open = len(dk_keys)
+    dk_new = 0
     kept, blocked = [], []
     for a in alerts:
         if a.get("type") == "promo":
@@ -2204,13 +2538,22 @@ def apply_exposure(alerts: List[dict], open_tickets: list, cfg: Config) -> Tuple
         elif any(per_game.get(g, 0) >= cfg.max_open_per_game for g in gs):
             reason = f"game already in {cfg.max_open_per_game} open tickets"
         elif any(per_player.get(pl, 0) >= cfg.max_open_per_player for pl in pls):
-            reason = f"player already in {cfg.max_open_per_player} open tickets"
+            reason = f"player already in {cfg.max_open_per_player} open ticket(s)"
+        elif any(legs_game.get(g, 0) + n >= cfg.max_legs_per_game + 1 for g, n in _ticket_leg_games(a).items()):
+            reason = f"game would have more than {cfg.max_legs_per_game} legs across open tickets"
+        elif not _is_pickem_ticket(a) and dk_new >= cfg.max_dk_alerts:
+            reason = f"DraftKings limited to {cfg.max_dk_alerts} new ticket(s) a scan (pick'em first)"
+        elif not _is_pickem_ticket(a) and dk_open + dk_new >= cfg.max_open_dk:
+            reason = f"DraftKings already has {dk_open + dk_new} open tickets (cap {cfg.max_open_dk})"
         if reason:
             blocked.append({"ticket": names, "reason": reason})
             continue
         n_open += 1
+        dk_new += 0 if _is_pickem_ticket(a) else 1
         for g in gs:
             per_game[g] = per_game.get(g, 0) + 1
+        for g, n in _ticket_leg_games(a).items():
+            legs_game[g] = legs_game.get(g, 0) + n
         for pl in pls:
             per_player[pl] = per_player.get(pl, 0) + 1
         kept.append(a)
@@ -2311,7 +2654,8 @@ def select(slate: dict, legs: List[Leg], picks: List[Pick], cfg: Config, with_pr
         if cfg.singles_checked_only and (s["game"], s["label"]) not in checked_lbl:
             continue   # live: no fresh other-book price to confirm DraftKings is off, so no bet
         if (s["ev"] >= cfg.single_min_ev + s.get("extra_bar", 0.0) and s["info"] >= cfg.min_info and s["verified"]
-                and s["decimal"] >= cfg.min_single_decimal and hit_ok(s) and s.get("model_agrees", True)):
+                and s["decimal"] >= cfg.min_single_decimal and hit_ok(s) and s.get("model_agrees", True)
+                and s.get("over_ok", True)):
             if s["suspect"]:
                 checks.append(s)
             elif cfg.singles_ml_only and s.get("market") not in cfg.single_markets:
@@ -2378,8 +2722,9 @@ def select(slate: dict, legs: List[Leg], picks: List[Pick], cfg: Config, with_pr
     for r in promos:
         if r["action"].startswith("use"):
             alerts.append(r)
-    # Best first: the site's "best bet" is the top of this order.
-    alerts.sort(key=value_score, reverse=True)
+    # Best first: the site's "best bet" is the top of this order. Pick'em entries lead
+    # (pickem_first), then DraftKings tickets; each group best value first.
+    alerts.sort(key=lambda a: (cfg.pickem_first and _is_pickem_ticket(a), value_score(a)), reverse=True)
     # Exposure: at most 2 tickets touching any one game per model, best first, so one
     # misjudged game costs one or two stakes, not a pile of them. Promos are exempt.
     per_game: Dict[str, int] = {}
@@ -2591,7 +2936,8 @@ def find_sgp_checks(qlegs: List[Leg], cfg: Config, quoted: set) -> List[dict]:
     at that price or better."""
     by_game: Dict[str, List[Leg]] = {}
     for l in qlegs:
-        if l.odds is not None and not _suspect(l, cfg) and l.verified and l.info >= cfg.min_info:
+        if (l.odds is not None and not _suspect(l, cfg) and l.verified and l.info >= cfg.min_info
+                and (l.alt != "stretched" or cfg.alt_stretched_in_tickets)):
             by_game.setdefault(l.game_id, []).append(l)
     out = []
     for gid, ls in by_game.items():
@@ -2603,6 +2949,8 @@ def find_sgp_checks(qlegs: List[Leg], cfg: Config, quoted: set) -> List[dict]:
             for combo in itertools.combinations(ls, k):
                 if len({l.group for l in combo}) < k:
                     continue                      # two sides of one market
+                if cfg.no_same_game_unders and _same_game_unders([(l.game_id, l.label) for l in combo]):
+                    continue                      # two unders from one game (Dec 5, 2026)
                 mk = {l.market for l in combo}
                 if {"ML", "SPREAD"} <= mk or {"DRAW", "SPREAD"} <= mk:
                     continue                      # moneyline + spread: near-duplicates, priced as such
@@ -2711,6 +3059,7 @@ def simulate_all(slate: dict, cfg: Config, skipped: Optional[list] = None):
         cfg = replace(cfg, sims=MIN_SIMS)
     skipped = skipped if skipped is not None else []
     rng = np.random.default_rng(cfg.seed)
+    _ALT_BARS[:] = [cfg.alt_extra_direct, cfg.alt_extra_stretched]
     _CAL.clear()
     _CAL.update(_cal_factors(slate.get("calibration")))
     _TRUST.clear()
@@ -2764,6 +3113,9 @@ def simulate_all(slate: dict, cfg: Config, skipped: Optional[list] = None):
                               p_mkt=_prob_or_none(x.get("p_mkt", x.get("p_market"))),
                               mkt_checked=bool(x.get("checked", x.get("p_market") is not None))))
         for g0 in sl.get("games", []):
+            if sport in cfg.skip_sports:
+                skipped.append({"game": g0.get("id"), "sport": sport, "reason": "sport turned off"})
+                continue
             if sport not in SPORT:
                 skipped.append({"game": g0.get("id"), "sport": sport or None,
                                 "reason": f"no game model for sport {sport!r} (pre-priced legs only)"})
@@ -2958,6 +3310,127 @@ def lean_board(picks: List[Pick], cfg: Config, ginfo: Dict[str, dict], n: int = 
     return rows
 
 
+# ============================================================================
+# Arbitrage and middles (Dec 3, 2026)
+# ============================================================================
+
+_EXCHANGES = ("kalshi", "novig", "polymarket_us", "prophetx")
+
+
+def find_arbs(slate: dict, cfg: Config) -> List[dict]:
+    """Both sides of one market at different books for a guaranteed profit, from each game's
+    per-book lines ("book_lines" from the odds feed). Two-way markets only (moneylines outside
+    soccer, totals and spreads at the same number). An exchange's price is cut by its fee on
+    winnings, which the feed doesn't show. Kept: margin above cfg.arb_min_margin, with at least
+    one side at a book in cfg.user_books (the other side says which account it needs)."""
+    out = []
+    for sl in slate.get("slates", [slate]):
+        sport = str(sl.get("sport") or "").lower()
+        if sport in cfg.skip_sports:
+            continue
+        for g in sl.get("games", []):
+            bl = g.get("book_lines") or {}
+            if g.get("in_progress"):
+                continue
+            def d_net(book, price):
+                d = dec(price)
+                return 1 + (d - 1) * (1 - cfg.exchange_fee) if book in _EXCHANGES else d
+            markets = []
+            if sport != "soccer" and bl.get("ml"):
+                markets.append(("ML", None, {b: (v.get("home"), v.get("away")) for b, v in bl["ml"].items()},
+                                (f"{g.get('home')} ML", f"{g.get('away')} ML")))
+            for name, lk, sides, lbl in (("total", "line", ("over", "under"), ("Over {}", "Under {}")),
+                                         ("spread", "home_line", ("home", "away"), (None, None))):
+                by_line: Dict[float, dict] = {}
+                for b, v in (bl.get(name) or {}).items():
+                    if v.get(lk) is not None:
+                        by_line.setdefault(float(v[lk]), {})[b] = (v.get(sides[0]), v.get(sides[1]))
+                for L, prices in by_line.items():
+                    if name == "total":
+                        labels = (f"Over {L:g}", f"Under {L:g}")
+                    else:
+                        labels = (f"{g.get('home')} {L:+g}", f"{g.get('away')} {-L:+g}")
+                    markets.append((name.upper(), L, prices, labels))
+            for mkt, L, prices, labels in markets:
+                best = []
+                for i in (0, 1):
+                    cands = [(d_net(b, pr[i]), b, pr[i]) for b, pr in prices.items() if pr[i] is not None]
+                    if not cands:
+                        break
+                    best.append(max(cands))
+                if len(best) < 2 or best[0][1] == best[1][1]:
+                    continue
+                inv = 1 / best[0][0] + 1 / best[1][0]
+                margin = 1 / inv - 1
+                if margin < cfg.arb_min_margin or not ({best[0][1], best[1][1]} & set(cfg.user_books)):
+                    continue
+                stakes = [round(100 * (1 / best[i][0]) / inv, 2) for i in (0, 1)]
+                out.append({"type": "arb", "game": g.get("id"), "sport": sport, "market": mkt, "line": L,
+                            "start": g.get("start"), "margin": round(margin, 4),
+                            "sides": [{"label": labels[i], "book": best[i][1], "odds": best[i][2],
+                                       "stake_per_100": stakes[i]} for i in (0, 1)],
+                            "accounts_needed": sorted({best[0][1], best[1][1]} - set(cfg.user_books)),
+                            "note": "exchange fee taken off" if {best[0][1], best[1][1]} & set(_EXCHANGES) else ""})
+    out.sort(key=lambda x: x["margin"], reverse=True)
+    return out
+
+
+_POS_RX = re.compile(r"^(?P<head>.*?)\s*(?P<side>Over|Under) (?P<line>[\d.]+)$")
+
+
+def find_middles(slate: dict, legs: List[Leg], cfg: Config) -> List[dict]:
+    """Open DraftKings singles (slate "open_positions": [{id, name, game, odds}]) whose line has
+    moved: the other side at the new number now leaves a window where both bets win. For a held
+    Over L1 and a current Under L2 > L1 the window is L1 < x < L2 (Under L1 / Over L2 < L1 the
+    reverse). The result is read from a normal fitted to the current market at the new number.
+    Kept when the window is at least cfg.middle_min_window and the hedge bet's own value is at
+    least cfg.middle_min_hedge_ev (a middle usually costs a little on the hedge)."""
+    from statistics import NormalDist
+    nd = NormalDist()
+    by_game: Dict[str, List[Leg]] = {}
+    for l in legs:
+        if l.odds is not None and l.market in ("PROP", "TOTAL") and not l.live:
+            by_game.setdefault(l.game_id, []).append(l)
+    out = []
+    for pos in slate.get("open_positions") or []:
+        m = _POS_RX.match(str(pos.get("name") or ""))
+        if not m or pos.get("odds") is None:
+            continue
+        head, side, L1 = m.group("head").strip(), m.group("side"), float(m.group("line"))
+        want = "Under" if side == "Over" else "Over"
+        for l in by_game.get(str(pos.get("game")), []):
+            m2 = _POS_RX.match(l.label)
+            if not m2 or m2.group("head").strip() != head or m2.group("side") != want:
+                continue
+            L2 = float(m2.group("line"))
+            if (side == "Over" and L2 <= L1) or (side == "Under" and L2 >= L1):
+                continue
+            if l.p_market is None or not (0.01 < l.p_market < 0.99):
+                continue
+            if l.market == "TOTAL":
+                sd = SPORT.get(l.sport, SPORT.get(family(l.sport), {})).get("total_sd", 10.0)
+            else:
+                stat = head.rsplit(" ", 1)[-1]
+                sd = default_sd(l.sport, stat, L2)
+            p_over_L2 = l.p_market if want == "Over" else 1 - l.p_market
+            mu = L2 + sd * nd.inv_cdf(p_over_L2)
+            lo, hi = min(L1, L2), max(L1, L2)
+            p_window = max(0.0, nd.cdf((hi - mu) / sd) - nd.cdf((lo - mu) / sd))
+            hedge_ev = l.p_final * l.decimal - 1
+            p_held = (1 - nd.cdf((L1 - mu) / sd)) if side == "Over" else nd.cdf((L1 - mu) / sd)
+            held_ev_now = p_held * dec(pos["odds"]) - 1
+            if p_window < cfg.middle_min_window or hedge_ev < cfg.middle_min_hedge_ev:
+                continue
+            out.append({"type": "middle", "position_id": pos.get("id"), "game": l.game_id, "sport": l.sport,
+                        "held": pos.get("name"), "held_odds": pos.get("odds"),
+                        "hedge": l.label, "hedge_odds": l.odds, "window": [lo, hi],
+                        "p_window": round(p_window, 4), "hedge_ev": round(hedge_ev, 4),
+                        "held_ev_now": round(held_ev_now, 4), "both_ev": round(held_ev_now + hedge_ev, 4),
+                        "checked": bool(l.checked)})
+    out.sort(key=lambda x: (x["p_window"], x["hedge_ev"]), reverse=True)
+    return out
+
+
 def run(slate: dict, cfg: Config) -> dict:
     skipped: list = []
     legs, picks, diags = simulate_all(slate, cfg, skipped)
@@ -2968,6 +3441,20 @@ def run(slate: dict, cfg: Config) -> dict:
                      "closest": None, "retired": True}
     core["safe"] = {"alerts": [], "parlays": [], "closest": None, "retired": True}
     core["closest_overall"] = core["closest"]
+    # Dec 3, 2026 (user): DraftKings often lists steals/blocks only as "1+ / 2+" milestones with
+    # no Under. The feed has shown an Under price for these, but the app may not offer it, so
+    # any DraftKings ticket with such an Under says to confirm it before betting.
+    for t in core["alerts"] + ([core["closest"]] if core.get("closest") else []):
+        if (t.get("platform") or "DraftKings") != "DraftKings":
+            continue
+        bad = [l.get("display") or l.get("name") for l in t.get("legs_detail") or t.get("legs") or []
+               if re.search(r"\b(STL|BLK|STL_BLK)\b.*\bUnder\b|Under [\d.]+ (steals|blocks)", str(l.get("name") or ""))]
+        if bad:
+            t["confirm_under"] = bad
+            t["confirm_note"] = ("Check DraftKings shows an Under for " + ", ".join(map(str, bad)) +
+                                 " (steals and blocks are often posted only as 1+ / 2+). If it doesn't, skip this ticket.")
+            # The scan copies "how_to" into the alert's reasons and the message to the user.
+            t["how_to"] = (t["how_to"] + " " if t.get("how_to") else "") + t["confirm_note"]
     core["leans"] = lean_board(picks, cfg, game_info(slate))
     # Every pick'em pick priced this run (for the closing-line snapshot and leg grading).
     core["picks_priced"] = [{"game": pk.game_id, "sport": pk.sport, "label": pk.label, "platform": pk.platform,
@@ -2978,6 +3465,15 @@ def run(slate: dict, cfg: Config) -> dict:
     core["coverage"] = coverage(slate, legs, picks)
     core["moneylines"] = moneyline_board(slate, legs, cfg)
     core["skipped_games"] = skipped
+    # Dec 3, 2026: pricing inside one book, arbitrage, middles (reported, not bet on their own:
+    # alternate rungs also feed parlays through the usual bars).
+    alt = [x for x in core["singles"] if (x["game"], x["label"]) in {(l.game_id, l.label) for l in legs if l.alt}]
+    alt_kind = {(l.game_id, l.label): (l.alt, l.main_line) for l in legs if l.alt}
+    core["alt_edges"] = [dict(x, alt=alt_kind[(x["game"], x["label"])][0], main_line=alt_kind[(x["game"], x["label"])][1])
+                         for x in alt if x["verified"] and x["ev"] >= cfg.single_min_ev + x.get("extra_bar", 0.0)
+                         and x.get("over_ok", True)][:15]
+    core["arbs"] = find_arbs(slate, cfg)
+    core["middles"] = find_middles(slate, legs, cfg)
     return core
 
 

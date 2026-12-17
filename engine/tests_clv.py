@@ -145,6 +145,29 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(cc.plan([a], self.ev(now + timedelta(minutes=2)), {}, now, timedelta(minutes=45))[0], {})
 
 
+class LineMoveTests(unittest.TestCase):
+    """Dec 3, 2026: a re-priced line at a new number replaces the old one in the snapshot."""
+
+    def test_snapshot_drops_a_superseded_line(self):
+        now = datetime(2026, 12, 3, 20, tzinfo=timezone.utc)
+        prev = {"games": {"G": {"start": "2026-12-04T01:00:00Z", "legs": {
+            "Kyrie Irving STL Under 1.5": {"o": -190, "pm": 0.68}, "Over 224.5": {"o": -110, "pm": 0.5},
+            "LeBron James PTS Over 24.5": {"o": -115, "pm": 0.52}}, "picks": {}}}}
+        res = {"games": [{"game": "G", "start": "2026-12-04T01:00:00Z", "sport": "nba"}],
+               "singles": [{"game": "G", "label": "Kyrie Irving STL Under 2.5", "odds": -400, "p_market": 0.8},
+                           {"game": "G", "label": "Over 226.5", "odds": -110, "p_market": 0.5}]}
+        legs = clv.snapshot(res, prev, now)["games"]["G"]["legs"]
+        self.assertNotIn("Kyrie Irving STL Under 1.5", legs)
+        self.assertNotIn("Over 224.5", legs)
+        self.assertIn("LeBron James PTS Over 24.5", legs)      # not re-priced: kept
+
+    def test_moved_line_directions(self):
+        self.assertFalse(clv._moved_line("A B STL Under 1.5", {"A B STL Under 2.5": {}})["line_for"])
+        self.assertTrue(clv._moved_line("Over 224.5", {"Over 226.5": {}})["line_for"])
+        self.assertTrue(clv._moved_line("Boston Celtics -3.5", {"Boston Celtics -4.5": {}})["line_for"])
+        self.assertIsNone(clv._moved_line("Over 224.5", {"Under 224.5": {}}))
+
+
 class MainTests(unittest.TestCase):
     """The whole check against a stand-in for The Odds API."""
 

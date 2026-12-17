@@ -50,6 +50,10 @@ SPORTS = {
     "americanfootball_nfl": "nfl",
     "americanfootball_ncaaf": "ncaaf",
     "icehockey_nhl": "nhl",
+    # Dec 3, 2026: college basketball (a thin market the books put less work into). Pinnacle
+    # prices about two-thirds of the games' lines; props are mostly DraftKings plus FanDuel /
+    # BetOnline, so a prop is checked against those (SHARP_PROP_ORDER).
+    "basketball_ncaab": "ncaab",
     "soccer_epl": "soccer",
     "soccer_efl_champ": "soccer",
     "soccer_spain_la_liga": "soccer",
@@ -64,9 +68,16 @@ SPORTS = {
     "soccer_usa_mls": "soccer",
     "soccer_mexico_ligamx": "soccer",
 }
+# Dec 3, 2026: hockey was turned off at the user's request (29 hockey-only tickets: -1.0 unit;
+# 153 tickets with a hockey leg: -12 units). A sport here is skipped unless --sports names it.
+OFF_SPORTS = {"icehockey_nhl"}
+OFF_PROP_SPORTS = {"ncaab", "ncaaf"}
 # Up to 10 bookmakers cost the same as one region. DraftKings is what the user bets;
 # Pinnacle is the sharpest reference; the rest fill in when Pinnacle has no line.
-LINE_BOOKS = "draftkings,pinnacle,fanduel,betmgm,caesars,betrivers,betonlineag,lowvig,bovada,espnbet"
+# Dec 3, 2026: two exchanges (Kalshi, Novig) replace BetRivers and ESPN Bet for the same credit:
+# they are both a sharp-ish reference and the second side of an arbitrage against DraftKings.
+LINE_BOOKS = "draftkings,pinnacle,fanduel,betmgm,caesars,betonlineag,lowvig,bovada,kalshi,novig"
+EXCHANGES = ("kalshi", "novig", "polymarket_us", "prophetx")
 PROP_BOOKS = "draftkings,prizepicks,underdog,pinnacle,fanduel,betmgm,caesars,betonlineag,bovada,espnbet"
 SHARP_ORDER = ["pinnacle", "lowvig", "betonlineag", "fanduel", "betmgm", "caesars", "betrivers", "bovada", "espnbet"]
 
@@ -93,6 +104,18 @@ LIVE_PROP_MARKETS["wnba"] = LIVE_PROP_MARKETS["nba"]
 LIVE_PROP_MARKETS["nhl"] = {"player_shots_on_goal": "SOG", "player_points": "PTS", "player_total_saves": "SAVES"}
 LIVE_PROP_MARKETS["ncaaf"] = LIVE_PROP_MARKETS["nfl"]
 PROP_MARKETS["ncaaf"] = PROP_MARKETS["nfl"]
+# College basketball: points, rebounds, assists (3 credits a game); PRA is rarely posted.
+PROP_MARKETS["ncaab"] = {"player_points": "PTS", "player_rebounds": "REB", "player_assists": "AST"}
+LIVE_PROP_MARKETS["ncaab"] = PROP_MARKETS["ncaab"]
+# Dec 3, 2026: DraftKings' alternate lines for the core stats (pricing inside one book). Pulled
+# for a few games after everything else (--alt-games), from DraftKings and the books that post
+# alternate lines too, so a rung can be checked against another book at the same number.
+ALT_MARKETS = {"nba": {"player_points_alternate": "PTS", "player_rebounds_alternate": "REB",
+                       "player_assists_alternate": "AST"},
+               "nfl": {"player_pass_yds_alternate": "PASS_YDS", "player_rush_yds_alternate": "RUSH_YDS",
+                       "player_reception_yds_alternate": "REC_YDS"}}
+ALT_MARKETS["wnba"] = ALT_MARKETS["nba"]
+ALT_BOOKS = "draftkings,pinnacle,fanduel,betonlineag"
 # Nov 19, 2026: the other stats the books and the pick'em apps post (two-stat combos, steals,
 # blocks; NFL kickers' field goals made and kicking points, rush + receiving yards). They are a
 # SECOND pull, made only after every game's core props and every league's lines are in, only
@@ -291,6 +314,17 @@ def build_game(ev: dict, sport: str, now: datetime) -> dict:
     if not g["verified"] and "ml" in cons:  # no DraftKings line: keep the market, never alert it
         g["ml"] = cons["ml"]
     g["books"] = sorted(bm)
+    # Every book's own line (Dec 3, 2026), for arbitrage and middles across books.
+    bl: dict = {}
+    for b, mk in bm.items():
+        for mkey, name, fn in (("h2h", "ml", lambda o: _ml(o, home, away)),
+                               ("spreads", "spread", lambda o: _spread(o, home, away)), ("totals", "total", _total)):
+            if mkey in mk:
+                v = fn(mk[mkey][0])
+                if v:
+                    bl.setdefault(name, {})[b] = v
+    if bl:
+        g["book_lines"] = bl
     return g
 
 
@@ -356,6 +390,74 @@ def fetch_extra_props(sport: str, slates: dict, props_for: set, a, budget: "Budg
         g["props"] += [r for r in build_props(ev, sport, now, markets=mk) if (r["player"], r["stat"]) not in have]
         g["props_extra"] = True
         done += 1
+
+
+def fetch_alt_props(sport: str, slates: dict, props_for: set, a, budget: "Budget") -> None:
+    """DraftKings' alternate lines (ALT_MARKETS) for games that already have core props, soonest
+    first, up to a.alt_games games, within what is left of the budget. Each prop row gets its
+    alternate rungs in "alt_lines" [{line, over, under}] and other books' prices at the same
+    rung in "alt_consensus" {line: {over, under, book}}."""
+    mk = ALT_MARKETS.get(sport)
+    cap = int(getattr(a, "alt_games", 0) or 0)
+    if not mk or sport not in props_for or cap <= 0:
+        return
+    focus = set(filter(None, (getattr(a, "focus", None) or "").split(";")))
+    games = sorted((g for g in slates.get(sport, []) if not g["in_progress"] and "props" in g),
+                   key=lambda g: (g["id"] not in focus, g["start"]))
+    done = sum(1 for g in games if g.get("props_alt"))
+    for g in games:
+        if done >= cap:
+            break
+        if g.get("props_alt"):
+            continue
+        if not budget.allow(len(mk), f"alternate lines for {g['matchup']}"):
+            break
+        try:
+            ev = get(f"/sports/{g['sport_key']}/events/{g['event_id']}/odds", a.key, budget,
+                     bookmakers=ALT_BOOKS, markets=",".join(mk), oddsFormat="american")
+        except Exception as e:  # noqa: BLE001
+            budget.notes.append(f"alternate lines for {g['matchup']} failed: {str(e)[:80]}")
+            continue
+        merge_alt_lines(g, ev, mk)
+        g["props_alt"] = True
+        done += 1
+
+
+def merge_alt_lines(g: dict, ev: dict, mk: dict) -> int:
+    """Add an event's alternate-line outcomes to the game's prop rows. Returns rungs added."""
+    bm = book_markets(ev)
+    rungs: dict = {}     # (player, stat) -> book -> line -> {side: price}
+    for book, mks in bm.items():
+        for mkey, stat in mk.items():
+            if mkey not in mks:
+                continue
+            for o in mks[mkey][0]:
+                player, side, pt = o.get("description"), _side(o), o.get("point")
+                if not player or side is None or pt is None:
+                    continue
+                rungs.setdefault((player, stat), {}).setdefault(book, {}).setdefault(float(pt), {})[side] = o.get("price")
+    added = 0
+    for r in g.get("props") or []:
+        got = rungs.get((r.get("player"), r.get("stat")))
+        if not got:
+            continue
+        have = {float(x["line"]) for x in r.get("alt_lines") or [] if x.get("line") is not None}
+        alts = list(r.get("alt_lines") or [])
+        for pt, sides in (got.get("draftkings") or {}).items():
+            if pt == r.get("line") or pt in have:
+                continue
+            alts.append({"line": pt, "over": sides.get("over"), "under": sides.get("under")})
+            added += 1
+        if alts:
+            r["alt_lines"] = sorted(alts, key=lambda x: x["line"])
+        cons = {}
+        for book in ("pinnacle", "betonlineag", "fanduel"):
+            for pt, sides in (got.get(book) or {}).items():
+                if sides.get("over") is not None and sides.get("under") is not None and str(pt) not in cons:
+                    cons[str(pt)] = {"over": sides["over"], "under": sides["under"], "book": book}
+        if cons:
+            r["alt_consensus"] = cons
+    return added
 
 
 DFS_BOOKS = {"prizepicks": "pp", "underdog": "ud"}
@@ -924,6 +1026,9 @@ def main(argv=None):
                     help="max games per sport to also fetch the extra stats for (field goals made, free throws, "
                          "combos, kickers...: EXTRA_PROP_MARKETS), from what is left of the run's cap after the "
                          "core props; default 6 on a paid plan, 0 on the free plan")
+    ap.add_argument("--alt-games", type=int, default=None,
+                    help="max games per sport to fetch DraftKings' alternate lines for (ALT_MARKETS), from what is "
+                         "left after the extra stats; default 4 on a paid plan, 0 on the free plan")
     ap.add_argument("--live-props", type=int, default=0,
                     help="live mode: fetch DraftKings in-game player props for up to N games in progress "
                          "(3 credits per game); the scan must add each player's current stat as 'current'")
@@ -1016,6 +1121,8 @@ def main(argv=None):
             a.props_games = 10      # props for the 10 soonest games per sport instead of 3
         if a.extra_props_games is None and a.policy != "live":
             a.extra_props_games = 6     # the extra stats for the 6 soonest games per sport, from what is left
+        if a.alt_games is None and a.policy != "live":
+            a.alt_games = 4             # DraftKings' alternate lines for the 4 soonest games per sport
     elif a.props_games == 3 and a.policy and a.policy != "live":
         a.props_games = 6           # free plan: up to 6 games per sport, as far as the budget goes
     if a.hours is None:             # the late pre-game pass: games starting in the next 3 hours
@@ -1037,7 +1144,8 @@ def main(argv=None):
             return
     active = {s["key"] for s in sports if s.get("active")}
     want = set(a.sports.split(",")) if a.sports else None
-    keys = [k for k in SPORTS if k in active and (not want or SPORTS[k] in want)]
+    keys = [k for k in SPORTS if k in active and (not want or SPORTS[k] in want)
+            and (k not in OFF_SPORTS or (want and SPORTS[k] in want))]
     # Player picks are where the edges are, so on a tight budget the sports with props come
     # first and each sport's props are pulled right after its lines (before the next sport's
     # lines), instead of spending the whole run on game lines across every league.
@@ -1049,11 +1157,12 @@ def main(argv=None):
                 0: ["americanfootball_nfl", "basketball_nba", "americanfootball_ncaaf"],
                 3: ["americanfootball_nfl", "basketball_nba", "americanfootball_ncaaf"]}.get(
         wd, ["basketball_nba", "americanfootball_nfl", "americanfootball_ncaaf"])
-    PRIORITY += ["icehockey_nhl", "basketball_wnba", "soccer_epl", "soccer_uefa_champs_league"]
+    PRIORITY += ["basketball_ncaab", "basketball_wnba", "soccer_epl", "soccer_uefa_champs_league"]
     keys.sort(key=lambda k: PRIORITY.index(k) if k in PRIORITY else len(PRIORITY))
     tennis_keys = [s["key"] for s in sports if s.get("active") and s["key"].startswith("tennis_")
                    and (not want or "tennis" in want)]
-    props_for = set(filter(None, a.props.split(",")))
+    # Dec 5, 2026: college player props off (DraftKings-only prices; the engine skips them too).
+    props_for = set(filter(None, a.props.split(","))) - OFF_PROP_SPORTS
     MAX_LIVE_TENNIS = 4  # tournaments per Scan live tap (1 credit each: h2h only; scores come from ESPN)
 
     if a.mode == "live":
@@ -1170,6 +1279,10 @@ def main(argv=None):
     if a.mode != "live" and a.extra_props_games:
         for sport in sorted({SPORTS[k] for k in keys}, key=lambda sp: min(keys.index(k) for k in keys if SPORTS[k] == sp)):
             fetch_extra_props(sport, slates, props_for, a, budget)
+    # DraftKings' alternate lines come after that, with what is still left.
+    if a.mode != "live" and getattr(a, "alt_games", 0):
+        for sport in sorted({SPORTS[k] for k in keys}, key=lambda sp: min(keys.index(k) for k in keys if SPORTS[k] == sp)):
+            fetch_alt_props(sport, slates, props_for, a, budget)
 
     # Live player props (DraftKings in-game), for games in progress, within the budget.
     if a.mode == "live" and a.live_props:
@@ -1201,7 +1314,8 @@ def main(argv=None):
     out = {"slates": [{"sport": s, "games": gs} for s, gs in slates.items()], "tennis": tennis,
            "feed": {"credits_used": budget.used, "credits_remaining": budget.remaining,
                     "fetched_at": iso(now), "mode": a.mode, "notes": budget.notes,
-                    "extra_props_games": sum(1 for gs in slates.values() for g in gs if g.get("props_extra"))}}
+                    "extra_props_games": sum(1 for gs in slates.values() for g in gs if g.get("props_extra")),
+                    "alt_games": sum(1 for gs in slates.values() for g in gs if g.get("props_alt"))}}
     txt = json.dumps(out, indent=1)
     if a.out:
         with open(a.out, "w") as fh:

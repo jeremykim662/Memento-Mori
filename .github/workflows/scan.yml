@@ -1,0 +1,75 @@
+name: Scan
+
+# One Memento Mori scan with no AI: odds -> player stats -> engine -> new/updated/stale picks
+# -> grading. Results go to the `data` branch; a small posting task copies them to the site.
+# The schedule stays off until the shadow test is done, so it can't double-post with the
+# current scans. Times are UTC (GitHub has no time zones): 23:37 UTC = 3:37 PM PT in winter.
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "hourly, late, news or button"
+        default: button
+  # schedule:
+  #   - cron: "37 23 * * 1-5"   # weekdays 3:37 PM PT
+  #   - cron: "37 16 * * 0,6"   # weekends 8:37 AM PT
+
+concurrency:
+  group: scan
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install -r requirements.txt
+
+      - name: Get saved state from the data branch
+        run: |
+          if git fetch --depth 1 origin data; then
+            git worktree add data origin/data
+          else
+            mkdir -p data/state
+          fi
+
+      - uses: actions/cache@v4
+        with:
+          path: .box_cache
+          key: box-${{ github.run_id }}
+          restore-keys: box-
+
+      - name: Scan
+        env:
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+          ODDS_API_KEY2: ${{ secrets.ODDS_API_KEY2 }}
+          ODDS_API_KEY3: ${{ secrets.ODDS_API_KEY3 }}
+        run: |
+          python3 runner/run_scan.py --state data/state --out data/out/latest \
+            --source "${{ inputs.source || 'hourly' }}" --box-cache .box_cache
+          stamp=$(date -u +%Y-%m-%d-%H%M)
+          mkdir -p data/archive/$stamp
+          cp data/out/latest/slate.json data/out/latest/results.json data/archive/$stamp/
+          echo "${{ github.run_id }}" > data/out/latest/run_id.txt
+
+      - name: Save results to the data branch
+        run: |
+          cd data
+          rm -f out/latest/feed.json out/latest/alerts_in.json
+          git config user.name "memento-mori-scan"
+          git config user.email "actions@users.noreply.github.com"
+          if [ ! -d .git ] && [ ! -f .git ]; then
+            git init -q -b data && git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          fi
+          git add -A
+          git commit -q -m "Scan $(date -u +%Y-%m-%dT%H:%MZ)" || exit 0
+          git push -q origin HEAD:data

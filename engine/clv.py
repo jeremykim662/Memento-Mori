@@ -206,10 +206,13 @@ def snapshot(results: dict, prev: dict | None, now: datetime, keep_days: float =
         if st is not None and st <= now:
             continue        # started: the stored pregame prices are its close
         old = games.get(gid) or {}
-        # Keep legs this run didn't price (a prop pulled late keeps its last price).
-        legs = dict(old.get("legs") or {})
+        # Keep legs this run didn't price (a prop pulled late keeps its last price), except a
+        # line this run priced at a NEW number: the old number is superseded, so it is dropped
+        # and a pick on it reads as "line moved" (Dec 3, 2026: keeping it hid every line move;
+        # 0 of 795 legs had recorded one).
+        legs = {k: v for k, v in (old.get("legs") or {}).items() if not _superseded(k, e["legs"])}
         legs.update(e["legs"])
-        picks = dict(old.get("picks") or {})
+        picks = {k: v for k, v in (old.get("picks") or {}).items() if not _superseded(k, e["picks"])}
         picks.update(e["picks"])
         games[gid] = {"start": starts.get(gid) or old.get("start"), "sport": sports.get(gid) or old.get("sport"),
                       "at": stamp, "legs": legs, "picks": picks, "graded": old.get("graded", False)}
@@ -268,24 +271,53 @@ _LBL_DK = re.compile(r"^(?P<head>.+ [A-Z0-9_+]+) (?P<side>Over|Under) (?P<line>[
 _LBL_PICK = re.compile(r"^(?P<head>.+) (?P<side>More|Less|Higher|Lower) (?P<line>[\d.]+) (?P<tail>[A-Z0-9_+]+)\b")
 
 
+_LBL_TOT = re.compile(r"^(?P<side>Over|Under) (?P<line>[\d.]+)$")
+_LBL_SPR = re.compile(r"^(?P<head>.+?) (?P<line>[+-][\d.]+)$")
+
+
+def _line_key(name: str):
+    """((kind, head, side, tail), line) of a label that carries a line, or None. Game totals
+    ("Over 224.5") and spreads ("Boston Celtics -3.5") are keyed within their game."""
+    for kind, rx in (("dk", _LBL_DK), ("pick", _LBL_PICK), ("total", _LBL_TOT)):
+        m = rx.match(name or "")
+        if m:
+            d = m.groupdict()
+            return (kind, d.get("head") or "", d["side"], d.get("tail") or ""), float(d["line"])
+    m = _LBL_SPR.match(name or "")
+    if m:
+        return ("spread", m.group("head"), "spread", ""), float(m.group("line"))
+    return None
+
+
+def _superseded(old_name: str, fresh: dict) -> bool:
+    """True when this run priced the same player/stat/side (or game total side, or team spread)
+    at a different line and not at the old one."""
+    if old_name in fresh:
+        return False
+    k = _line_key(old_name)
+    if not k:
+        return False
+    return any((fk := _line_key(f)) and fk[0] == k[0] and fk[1] != k[1] for f in fresh)
+
+
 def _moved_line(name: str, priced: dict) -> dict | None:
-    """The leg's exact line is gone from the closing snapshot: if the same player, stat and side is
-    there at another line, the market moved. Records the new line and whether the move was toward
-    the pick (an over whose line went up, an under whose line went down), instead of dropping the
-    leg from the record: the biggest moves used to be the ones that went unrecorded."""
-    m = _LBL_DK.match(name or "") or _LBL_PICK.match(name or "")
-    if not m:
+    """The leg's exact line is gone from the closing snapshot: if the same player, stat and side
+    (or game total side, or team spread) is there at another line, the market moved. Records the
+    new line and whether the move was toward the pick (an over whose line went up, an under
+    whose line went down, a spread that grew for that team), instead of dropping the leg."""
+    k = _line_key(name)
+    if not k:
         return None
-    line, side = float(m.group("line")), m.group("side")
+    (kind, _, side, _), line = k
     for other in priced:
-        o = _LBL_DK.match(other) or _LBL_PICK.match(other)
-        if (o and o.re is m.re and o.group("head") == m.group("head") and o.group("side") == side
-                and (m.re is _LBL_DK or o.group("tail") == m.group("tail"))):
-            new = float(o.group("line"))
-            if new != line:
-                up = new > line
-                return {"line_moved": True, "close_line": new,
-                        "line_for": up if side in ("Over", "More", "Higher") else not up}
+        o = _line_key(other)
+        if o and o[0] == k[0] and o[1] != line:
+            new = o[1]
+            if kind == "spread":
+                toward = new < line
+            else:
+                toward = (new > line) if side in ("Over", "More", "Higher") else (new < line)
+            return {"line_moved": True, "close_line": new, "line_for": toward}
     return None
 
 

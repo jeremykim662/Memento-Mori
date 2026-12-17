@@ -14,7 +14,7 @@ Usage:
 """
 import argparse, datetime, json, zoneinfo
 
-SITE = "https://example.com/your-site"
+SITE = "https://claude.ai/artifact/MXEqTqBrUsZ4o41Q2pLeed"
 PT = zoneinfo.ZoneInfo("America/Los_Angeles")
 # Dark scheme, matching the site in dark mode (its --paper, --paper-2, --ink... dark tokens).
 PAPER, PAPER2, INK, INK2, INK3, HAIR, HAIR2 = "#0f0f0e", "#181817", "#f4f4f1", "#c9c9c4", "#8f8f8a", "#262625", "#3a3a38"

@@ -56,7 +56,8 @@ PT = ZoneInfo("America/Los_Angeles")
 # ---------------------------------------------------------------------------------------
 ESPN = "https://site.api.espn.com/apis"
 ESPN_PATH = {"nfl": "football/nfl", "ncaaf": "football/college-football",
-             "nba": "basketball/nba", "wnba": "basketball/wnba", "nhl": "hockey/nhl"}
+             "nba": "basketball/nba", "wnba": "basketball/wnba", "nhl": "hockey/nhl",
+             "ncaab": "basketball/mens-college-basketball"}
 ESPN_SOCCER = {"soccer_epl": "eng.1", "soccer_efl_champ": "eng.2", "soccer_spain_la_liga": "esp.1",
                "soccer_italy_serie_a": "ita.1", "soccer_germany_bundesliga": "ger.1",
                "soccer_france_ligue_one": "fra.1", "soccer_netherlands_eredivisie": "ned.1",
@@ -68,7 +69,7 @@ SOCCER_LEAGUES = ["uefa.champions", "uefa.europa", "uefa.europa.conf", "eng.1", 
                   "fra.1", "mex.1", "usa.1", "eng.2", "ned.1", "por.1"]
 TENNIS_TOURS = ["atp", "wta"]
 # Team sports tried (in order) when a leg's sport is unknown ("multi" tickets).
-TEAM_SPORTS = ["nba", "wnba", "nhl", "nfl", "ncaaf"]
+TEAM_SPORTS = ["nba", "wnba", "nhl", "nfl", "ncaaf", "ncaab"]
 
 _SUFFIXES = {"jr", "sr", "ii", "iii", "iv"}
 _TEAM_WORDS = {"la": "los angeles", "ny": "new york", "st": "saint", "utd": "united"}
@@ -199,6 +200,8 @@ class ESPNClient:
         q = f"dates={date.strftime('%Y%m%d')}"
         if path.endswith("college-football"):
             q += "&groups=80&limit=400"
+        elif path.endswith("mens-college-basketball"):
+            q += "&groups=50&limit=400"     # every Division I game
         elif path.startswith("tennis/"):
             pass
         else:
@@ -303,7 +306,7 @@ def parse_stat(text: str, sport: str | None = None):
     st = _STAT_LOOKUP.get(t)
     if st is None:
         return None
-    fam = {"wnba": "nba", "ncaaf": "nfl"}.get(sport or "", sport)
+    fam = {"wnba": "nba", "ncaab": "nba", "ncaaf": "nfl"}.get(sport or "", sport)
     if fam == "nhl":
         st = {"BLK": "BLOCKS", "SHOTS": "SOG", "ASSISTS": "AST"}.get(st, st)
     elif fam == "soccer":
@@ -586,7 +589,7 @@ SOCCER_KEYS = {"totalGoals": "GOALS", "goalAssists": "ASSISTS", "shotsOnTarget":
 def parse_box(sport, summary):
     """{normalized name: {"name", "team", "stats": {STAT: v}, "played": bool}}"""
     out = {}
-    fam = {"wnba": "nba", "ncaaf": "nfl"}.get(sport, sport)
+    fam = {"wnba": "nba", "ncaab": "nba", "ncaaf": "nfl"}.get(sport, sport)
     if fam == "soccer":
         for r in summary.get("rosters") or []:
             team = (r.get("team") or {}).get("displayName")
@@ -780,9 +783,9 @@ class Grader:
             elif st in ("SOG", "SAVES", "BLOCKS", "GOALS"):
                 order = ["nhl"]
             elif st in ("REB", "3PM", "PRA", "PR", "PA", "RA", "STL", "BLK", "STL+BLK", "TO", "FTM"):
-                order = ["nba", "wnba"]
+                order = ["nba", "wnba", "ncaab"]
             elif st in ("PTS", "AST"):
-                order = ["nba", "wnba", "nhl"]
+                order = ["nba", "wnba", "ncaab", "nhl"]
         return [(s, ESPN_PATH[s]) for s in order]
 
     def find_event(self, leg):
@@ -885,7 +888,7 @@ class Grader:
                 extra = " (OT)"
             elif period >= 5 or "SO" in (stype.get("shortDetail") or ""):
                 extra = " (SO)"
-        elif sport != "soccer" and period > (4 if sport != "ncaaf" else 4) and sport in ("nba", "wnba", "nfl", "ncaaf"):
+        elif sport != "soccer" and period > (2 if sport == "ncaab" else 4) and sport in ("nba", "wnba", "nfl", "ncaaf", "ncaab"):
             extra = " (OT)"
         if sport == "soccer":
             nm = (stype.get("name") or "").upper()

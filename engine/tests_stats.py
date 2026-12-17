@@ -7,6 +7,7 @@ the odds feed's parser, the engine's pricing and the closing check's market map.
 """
 import json, math, os, subprocess, sys, tempfile, unittest
 from datetime import datetime, timezone
+from dataclasses import replace
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -336,12 +337,15 @@ class FeedMainTests(unittest.TestCase):
         self.assertEqual(len(games), 3)
         core, extra = ",".join(of.PROP_MARKETS["nba"]), ",".join(of.EXTRA_PROP_MARKETS["nba"])
         prop_calls = [m for p, m, _ in calls if "/events/" in p and p.endswith("/odds")]
-        self.assertEqual(prop_calls, [core] * 3 + [extra] * 3)        # every core pull before any extra pull
+        alt = ",".join(of.ALT_MARKETS["nba"])
+        # every core pull before any extra pull; DraftKings' alternate lines last (Dec 3, 2026)
+        self.assertEqual(prop_calls, [core] * 3 + [extra] * 3 + [alt] * 3)
         self.assertEqual(feed["feed"]["extra_props_games"], 3)
+        self.assertEqual(feed["feed"]["alt_games"], 3)
         stats = {r["stat"] for r in games[0]["props"]}
         self.assertTrue({"PTS", "REB", "AST", "PRA", "PR", "PA", "RA", "STL", "BLK", "STL_BLK"} <= stats, stats)
         self.assertNotIn("FGM", stats)                                # NBA field goals made: app-only, not fetched
-        self.assertEqual(feed["feed"]["credits_used"], 3 + 3 * 4 + 3 * 6)
+        self.assertEqual(feed["feed"]["credits_used"], 3 + 3 * 4 + 3 * 6 + 3 * 3)
         # the result runs through the engine as it is
         for g in games:
             g.setdefault("ml", {"home": -130, "away": 110})
@@ -383,5 +387,316 @@ class CloseCheckTests(unittest.TestCase):
         self.assertEqual(m("Star One More 24.5 PTS", "nba"), "player_points")
 
 
+class OverBarTests(unittest.TestCase):
+    """Config.over_min_p: a player over needs the sharp market at 58% or better; unders don't."""
+
+    def leg(self, label, p_mkt, market="PROP", odds=-110.0):
+        import numpy as np
+        return ee.Leg("g", "nba", market, "Star One PTS", label, odds, p_mkt, p_mkt or 0.6, p_mkt or 0.6,
+                      np.ones(10, dtype=bool))
+
+    def pick(self, label, p, player, game="g1", promo=False):
+        import numpy as np
+        return ee.Pick(game, "nba", label, player, p, np.ones(200, dtype=np.int8), platform="PrizePicks",
+                       team=player, player=player, p_mkt=p, mkt_checked=True, promo=promo)
+
+    def test_leg_gate(self):
+        cfg = ee.Config()
+        self.assertEqual(cfg.over_min_p, 0.58)
+        self.assertFalse(ee._over_ok(self.leg("Star One PTS Over 24.5", 0.57), cfg))
+        self.assertTrue(ee._over_ok(self.leg("Star One PTS Over 24.5", 0.58), cfg))
+        self.assertTrue(ee._over_ok(self.leg("Star One PTS Under 24.5", 0.53), cfg))
+        self.assertTrue(ee._over_ok(self.leg("Over 220.5", 0.52, market="TOTAL"), cfg))   # game totals untouched
+        self.assertTrue(ee._over_ok(self.leg("Star One PTS Over 24.5", 0.51), ee.Config(over_min_p=0.0)))
+        # no other book's price: falls back to the final chance
+        self.assertFalse(ee._over_ok(self.leg("Star One PTS Over 24.5", None), ee.Config(over_min_p=0.61)))
+
+    def test_singles_carry_the_flag(self):
+        rows = ee.find_singles([self.leg("Star One PTS Over 24.5", 0.56), self.leg("Star One PTS Under 24.5", 0.56)],
+                               ee.Config())
+        self.assertEqual({r["label"]: r["over_ok"] for r in rows},
+                         {"Star One PTS Over 24.5": False, "Star One PTS Under 24.5": True})
+
+    def test_pickem_entries_skip_weak_overs(self):
+        picks = [self.pick("A One More 20.5 PTS", 0.57, "A One", "g1"),
+                 self.pick("B Two Higher 5.5 REB", 0.60, "B Two", "g2"),
+                 self.pick("C Three Less 7.5 AST", 0.57, "C Three", "g3"),
+                 self.pick("D Four Lower 2.5 3PM", 0.56, "D Four", "g4")]
+        used = lambda cfg: {l for e in ee.find_pickem_entries(picks, "PrizePicks", "power", cfg) for l in e["picks"]}
+        on, off = used(ee.Config()), used(ee.Config(over_min_p=0.0))
+        self.assertNotIn("A One More 20.5 PTS", on)        # over under 58%: out
+        self.assertIn("B Two Higher 5.5 REB", on)          # over at 60%: in
+        self.assertIn("C Three Less 7.5 AST", on)          # unders keep the old bar
+        self.assertIn("A One More 20.5 PTS", off)          # rule off: back in
+
+
+class NewEdgesTests(unittest.TestCase):
+    """Dec 3, 2026: correlated pick'em, DraftKings alternate rungs, arbitrage, middles,
+    college basketball, hockey off."""
+
+    def pick(self, label, p, player, team, game="g1", sport="nfl", platform="PrizePicks"):
+        import numpy as np
+        return ee.Pick(game, sport, label, player, p, np.ones(500, dtype=np.int8), platform=platform,
+                       team=team, player=player, p_mkt=p, mkt_checked=True)
+
+    def test_pick_rho_signs(self):
+        qb = self.pick("QB One More 250.5 PASS_YDS", 0.57, "QB One", "A")
+        wr = self.pick("WR One More 70.5 REC_YDS", 0.57, "WR One", "A")
+        wr_u = self.pick("WR One Less 70.5 REC_YDS", 0.57, "WR One", "A")
+        opp = self.pick("WR Two More 70.5 REC_YDS", 0.57, "WR Two", "B")
+        self.assertAlmostEqual(ee.pick_rho(qb, wr), ee.CORR_TABLE["nfl"]["team|PASS_YDS|REC_YDS"])
+        self.assertAlmostEqual(ee.pick_rho(qb, wr_u), -ee.CORR_TABLE["nfl"]["team|PASS_YDS|REC_YDS"])
+        self.assertAlmostEqual(ee.pick_rho(qb, opp), ee.CORR_TABLE["nfl"]["opp|PASS_YDS|REC_YDS"])
+        self.assertEqual(ee.pick_rho(qb, qb), 0.0)
+
+    def test_stack_priced_above_independence(self):
+        picks = [self.pick("QB One More 250.5 PASS_YDS", 0.57, "QB One", "A"),
+                 self.pick("WR One More 70.5 REC_YDS", 0.57, "WR One", "A"),
+                 self.pick("RB Nine Less 60.5 RUSH_YDS", 0.57, "RB Nine", "C", game="g2")]
+        cfg = ee.Config(ud_sizes=(3,), pick_min_mkt=0.5, over_min_p=0.0)
+        rows = ee.find_pickem_entries(picks, "PrizePicks", "power", cfg)
+        self.assertEqual(len(rows), 1)
+        e = rows[0]
+        self.assertGreater(e["corr_lift"], 0.04)                  # 0.57^3 x 6 = +11%; the stack adds more
+        self.assertAlmostEqual(e["ev_independent"], 6 * 0.57 ** 3 - 1, places=3)
+        self.assertTrue(e["corr_pairs"])
+        off = ee.find_pickem_entries(picks, "PrizePicks", "power", replace(cfg, use_corr=False))[0]
+        self.assertAlmostEqual(off["ev"], off["ev_independent"], places=3)
+        self.assertEqual(off["corr_lift"], 0.0)
+
+    def test_alt_rungs_priced_and_deduped_in_parlays(self):
+        slate = {"slates": [{"sport": "nba", "games": [{
+            "id": "Away @ Home", "home": "Home", "away": "Away", "start": "2030-01-01T00:00:00Z",
+            "ml": {"home": -150, "away": 130}, "total": {"line": 220.5, "over": -110, "under": -110},
+            "consensus": {"ml": {"home": -150, "away": 130}, "total": {"line": 220.5, "over": -110, "under": -110}},
+            "props": [{"player": "Star Guy", "team": "Home", "stat": "PTS", "line": 25.5, "over": -110, "under": -110,
+                       "consensus": {"over": -110, "under": -110},
+                       "alt_lines": [{"line": 22.5, "over": -150, "under": 115},
+                                     {"line": 28.5, "over": 220, "under": -300}],
+                       "alt_consensus": {"22.5": {"over": -220, "under": 175, "book": "pinnacle"}}}]}]}]}
+        cfg = ee.Config(sims=4000)
+        legs, picks, _ = ee.simulate_all(slate, cfg)
+        alt = {l.label: l for l in legs if l.alt}
+        self.assertEqual(alt["Star Guy PTS Over 22.5"].alt, "direct")
+        self.assertAlmostEqual(alt["Star Guy PTS Over 22.5"].p_market,
+                               ee.devig([ee.dec(-220), ee.dec(175)])[0], places=6)
+        self.assertGreater(alt["Star Guy PTS Over 22.5"].ev, 0.1)   # -150 at a ~67% sharp price
+        self.assertEqual(alt["Star Guy PTS Over 28.5"].alt, "stretched")
+        res = ee.run(slate, cfg)
+        self.assertIn("Star Guy PTS Over 22.5", [x["label"] for x in res["alt_edges"]])
+
+    def test_arbs_and_fee(self):
+        g = {"id": "A @ H", "home": "H", "away": "A", "start": "2030-01-01T00:00:00Z",
+             "book_lines": {"ml": {"draftkings": {"home": 120, "away": -110}, "kalshi": {"home": -105, "away": 115},
+                                   "pinnacle": {"home": 105, "away": -125}},
+                            "total": {"draftkings": {"line": 220.5, "over": -110, "under": -110},
+                                      "fanduel": {"line": 220.5, "over": -105, "under": -115}}}}
+        arbs = ee.find_arbs({"slates": [{"sport": "nba", "games": [g]}]}, ee.Config())
+        self.assertEqual(len(arbs), 1)
+        a = arbs[0]
+        self.assertEqual({s["book"] for s in a["sides"]}, {"draftkings", "kalshi"})
+        self.assertEqual(a["accounts_needed"], ["kalshi"])
+        d1, d2 = ee.dec(120), 1 + (ee.dec(115) - 1) * 0.98
+        self.assertAlmostEqual(a["margin"], round(1 / (1 / d1 + 1 / d2) - 1, 4))
+        self.assertAlmostEqual(sum(s["stake_per_100"] for s in a["sides"]), 100, places=1)
+
+    def test_middle_on_moved_total(self):
+        slate = {"slates": [{"sport": "nba", "games": [{
+            "id": "Away @ Home", "home": "Home", "away": "Away", "start": "2030-01-01T00:00:00Z",
+            "ml": {"home": -150, "away": 130}, "total": {"line": 226.5, "over": -110, "under": -105},
+            "consensus": {"total": {"line": 226.5, "over": -110, "under": -110}}}]}],
+            "open_positions": [{"id": "x1", "name": "Over 221.5", "game": "Away @ Home", "odds": -110}]}
+        cfg = ee.Config(sims=4000)
+        legs, _, _ = ee.simulate_all(slate, cfg)
+        m = ee.find_middles(slate, legs, cfg)
+        self.assertEqual(len(m), 1)
+        self.assertEqual(m[0]["hedge"], "Under 226.5")
+        self.assertEqual(m[0]["window"], [221.5, 226.5])
+        self.assertGreater(m[0]["p_window"], 0.08)
+        self.assertGreater(m[0]["held_ev_now"], 0.0)                 # the held over is now worth more
+
+    def test_hockey_off_ncaab_on(self):
+        g = lambda gid: {"id": gid, "home": "H", "away": "A", "start": "2030-01-01T00:00:00Z",
+                         "ml": {"home": -150, "away": 130}, "total": {"line": 145.5, "over": -110, "under": -110}}
+        slate = {"slates": [{"sport": "nhl", "games": [dict(g("A @ H"), total={"line": 5.5, "over": -110, "under": -110})]},
+                            {"sport": "ncaab", "games": [g("C @ D")]}]}
+        skipped = []
+        legs, _, _ = ee.simulate_all(slate, ee.Config(sims=4000), skipped)
+        self.assertEqual({l.sport for l in legs}, {"ncaab"})
+        self.assertEqual(skipped[0]["reason"], "sport turned off")
+
+
+class NewsWatchTests(unittest.TestCase):
+    def test_newly_out_and_lagging_lines(self):
+        import news_watch as nw
+        prev = {"1": {"name": "Star", "team": "Home", "status": "day-to-day"}}
+        cur = {"1": {"name": "Star", "team": "Home", "status": "out"},
+               "2": {"name": "Bench", "team": "Home", "status": "out"}}
+        self.assertEqual({x["id"] for x in nw.newly_out(prev, cur)}, {"1", "2"})
+        self.assertEqual(nw.newly_out(None, cur), [])                  # first read sets the baseline
+        self.assertEqual(nw.newly_out(cur, cur), [])
+        rows = [{"player": "Teammate", "stat": "PTS", "line": 22.5, "over": -110, "under": -110,
+                 "consensus": {"over": -150, "under": 125}, "pp_line": 19.5},     # sharp moved up, app didn't
+                {"player": "Other", "stat": "REB", "line": 8.5, "over": -110, "under": -110,
+                 "consensus": {"over": -110, "under": -110}, "ud_line": 8.5}]
+        hits = nw.lagging(rows, "nba")
+        kinds = {(h["kind"], h.get("pick") or h.get("bet")) for h in hits}
+        self.assertIn(("pickem", "Teammate More 19.5 PTS"), kinds)
+        self.assertIn(("draftkings", "Teammate PTS Over 22.5"), kinds)
+        self.assertFalse(any("Other" in (h.get("pick") or h.get("bet")) for h in hits))
+
+
+class StretchedAltTests(unittest.TestCase):
+    """Dec 3, 2026: stretched alternate rungs stay out of parlays and SGP checks."""
+    def _leg(self, label, game, alt, odds=-350, p=0.84):
+        import edge_engine as ee
+        import numpy as np
+        rng = np.random.default_rng(1)
+        return ee.Leg(game_id=game, sport="nba", market="PROP", group=game + label.split(" Over")[0], label=label,
+                      odds=odds, p_market=p, p_model=p, p_final=p, hits=(rng.random(4000) < p).astype(np.int8),
+                      alt=alt)
+    def test_stretched_not_in_parlays(self):
+        import edge_engine as ee
+        cfg = ee.Config()
+        legs = [self._leg("A PTS Over 11.5", "g1", "stretched"), self._leg("B PTS Over 14.5", "g2", "stretched")]
+        self.assertGreater(legs[0].ev, 0.05)          # a real edge on paper, still kept out
+        self.assertEqual(ee.find_parlays(legs, cfg), [])
+        self.assertEqual(ee.find_sgp_checks(legs, cfg, set()), [])
+
+
+class PickemFirstTests(unittest.TestCase):
+    """Dec 3, 2026: pick'em before DraftKings; DraftKings capped per scan and in the open book."""
+    def _t(self, kind, names, games, plat=None):
+        a = {"type": kind, "legs": names, "games": games, "p": 0.3, "ev": 0.08, "decimal": 3.5}
+        if plat: a["platform"] = plat
+        return a
+    def test_dk_cap_per_scan_and_open(self):
+        import edge_engine as ee
+        cfg = ee.Config()
+        dk1 = self._t("parlay", ["A PTS Under 10.5", "B REB Under 5.5"], ["g1", "g2"])
+        dk2 = self._t("parlay", ["C PTS Under 10.5", "D REB Under 5.5"], ["g3", "g4"])
+        pk = self._t("pickem", ["E Less 10.5 PTS", "F More 5.5 REB"], ["g5", "g6"], "PrizePicks")
+        kept, exp = ee.apply_exposure([dk1, dk2, pk], [], cfg)
+        self.assertIn(pk, kept); self.assertIn(dk1, kept); self.assertNotIn(dk2, kept)
+        opens = [{"games": [f"x{i}"], "legs": [f"P{i} PTS Under 9.5"]} for i in range(4)]
+        kept, exp = ee.apply_exposure([dk1, pk], opens, cfg)
+        self.assertEqual(kept, [pk])            # four DraftKings tickets already open
+        opens_pk = [{"games": [f"x{i}"], "legs": [f"P{i} Less 9.5 PTS"]} for i in range(4)]
+        kept, exp = ee.apply_exposure([dk1, pk], opens_pk, cfg)
+        self.assertEqual(kept, [dk1, pk])       # open pick'em entries don't use DraftKings' room
+
+
+class Dec5ExposureTests(unittest.TestCase):
+    """Dec 5, 2026: one ticket per player, 3 legs per game, no same-game unders, no college props."""
+    def test_same_game_unders(self):
+        import edge_engine as ee
+        self.assertTrue(ee._same_game_unders([("g", "Tyler Tejada Lower 16.5 PTS"), ("g", "Tru Washington Lower 12.5 PTS")]))
+        self.assertTrue(ee._same_game_unders([("g", "Under 153.5"), ("g", "A Less 9.5 REB")]))
+        self.assertFalse(ee._same_game_unders([("g", "A Lower 9.5 PTS"), ("h", "B Lower 9.5 PTS")]))
+        self.assertFalse(ee._same_game_unders([("g", "A Lower 9.5 PTS"), ("g", "B Higher 4.5 REB")]))
+    def test_player_and_game_caps(self):
+        import edge_engine as ee
+        cfg = ee.Config()
+        def t(names, games, plat="PrizePicks"):
+            return {"type": "pickem", "platform": plat, "legs": names,
+                    "legs_detail": [{"name": n, "game": g} for n, g in zip(names, games)], "games": games}
+        opens = [{"games": ["g1", "g2"], "legs": ["Tejada Less 16.5 PTS", "X Less 5.5 REB"]}]
+        a = t(["Tejada Lower 16.5 PTS", "Y Higher 3.5 AST"], ["g1", "g3"], "Underdog")
+        kept, exp = ee.apply_exposure([a], opens, cfg)
+        self.assertEqual(kept, [])                       # Tejada already on a ticket
+        opens = [{"games": ["g1", "g1"], "legs": ["A Less 1.5 X", "B More 2.5 X"]}]
+        b = t(["C Less 3.5 X", "D More 4.5 X"], ["g1", "g4"])
+        kept, _ = ee.apply_exposure([b], opens, cfg)
+        self.assertEqual(kept, [b])                      # g1 goes to 3 legs: allowed
+        c = t(["E Less 3.5 X", "F More 4.5 X"], ["g1", "g5"])
+        kept, _ = ee.apply_exposure([b, c], opens, cfg)
+        self.assertEqual(kept, [b])                      # a 4th g1 leg: blocked
+    def test_college_props_off(self):
+        import edge_engine as ee
+        self.assertIn("ncaab", ee.Config().prop_skip_sports)
+
+
 if __name__ == "__main__":
     unittest.main()
+
+
+class MedianSourceTests(unittest.TestCase):
+    """Dec 16, 2026 (Quentin Grimes PRA): a price from the median of retail books is not a
+    sharp check, so the leg and the app picks priced from it count as unchecked."""
+
+    def _priced(self, book):
+        import copy
+        s = copy.deepcopy(json.load(open(os.path.join(os.path.dirname(__file__), "slate_example.json"))))
+        for sl in s["slates"]:
+            for g in sl.get("games", []):
+                for p in g.get("props", []):
+                    if p["player"] == "AAA QB1":
+                        p["consensus"] = {"over": -120, "under": -110}
+                        p["consensus_book"] = book
+                if g.get("ml") and sl["sport"] == "nfl":
+                    g["consensus"] = {"ml": dict(g["ml"]), "books": {"ml": book}}
+        res = ee.run(s, ee.Config(sims=4000))
+        legs = [x for x in res.get("singles", []) if "AAA QB1" in x.get("label", x.get("name", ""))]
+        picks = [x for x in res.get("picks_priced", []) if "AAA QB1" in x.get("label", "")]
+        return legs, picks
+
+    def test_named_book_is_checked_median_is_not(self):
+        _, sharp = self._priced("pinnacle")
+        _, med = self._priced("median")
+        self.assertTrue(sharp and med)
+        self.assertTrue(all(p["checked"] for p in sharp))
+        self.assertFalse(any(p["checked"] for p in med))
+
+    def test_sharp_src_helper(self):
+        from edge_engine import _sharp_src
+        self.assertTrue(_sharp_src({"books": {"ml": "pinnacle"}}, "ml"))
+        self.assertTrue(_sharp_src({}, "ml"))
+        self.assertFalse(_sharp_src({"books": {"ml": "median"}}, "ml"))
+
+
+class SourcePathTests(unittest.TestCase):
+    """Dec 16, 2026: every way a prop can be priced, and whether the engine treats it as
+    confirmed by a sharp book. A test fails if a weaker source is ever trusted more."""
+
+    def _pick(self, **prop):
+        import copy
+        s = copy.deepcopy(json.load(open(os.path.join(os.path.dirname(__file__), "slate_example.json"))))
+        for sl in s["slates"]:
+            for g in sl.get("games", []):
+                for p in g.get("props", []):
+                    if p["player"] == "AAA QB1":
+                        for k, v in prop.items():
+                            if v is None:
+                                p.pop(k, None)
+                            else:
+                                p[k] = v
+        legs, picks = ee.simulate_all(s, ee.Config(sims=4000))[:2]
+        legs = [l for l in legs if l.group.startswith("AAA QB1")]
+        picks = [p for p in picks if p.group.startswith("AAA QB1")]
+        return legs, picks
+
+    def test_paths(self):
+        sharp = dict(consensus={"over": -120, "under": -110}, consensus_book="pinnacle")
+        cases = {
+            "sharp": (sharp, True),
+            "median": (dict(consensus={"over": -120, "under": -110}, consensus_book="median"), False),
+            "draftkings_only": (dict(consensus=None, consensus_book=None), False),
+            "one_side_only": (dict(consensus=None, under=None), False),
+        }
+        for name, (prop, want) in cases.items():
+            legs, picks = self._pick(**prop)
+            self.assertTrue(legs, name)
+            self.assertTrue(all(l.checked == want for l in legs), name)
+            self.assertTrue(all(p.mkt_checked == want for p in picks), name)
+
+    def test_red_flags(self):
+        sharp = dict(consensus={"over": -120, "under": -110}, consensus_book="pinnacle")
+        legs, picks = self._pick(**sharp)                       # line 244.5 vs baseline 251: fine
+        self.assertFalse(any(l.flag for l in legs + picks))
+        legs, picks = self._pick(baseline=360, **sharp)          # line 30%+ under his average
+        self.assertTrue(all(l.flag and ee._suspect(l, ee.Config()) for l in legs))
+        self.assertTrue(all(p.suspect for p in picks))
+        legs, picks = self._pick(baseline=None, consensus={"over": -120, "under": -110}, consensus_book="median")
+        self.assertTrue(all(p.suspect and p.flag for p in picks))   # Grimes: no stats, no sharp book
+        legs, picks = self._pick(baseline=None, **sharp)         # no stats but a sharp price: allowed
+        self.assertFalse(any(p.flag for p in picks))
